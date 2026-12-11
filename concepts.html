@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>圖解概念館｜獺獺老師的數學教室</title>
-<link rel="stylesheet" href="css/common.css?v=4">
+<link rel="stylesheet" href="css/common.css?v=5">
 <style>
   .unit{padding-top:26px}
   .unit h3{margin:0 0 10px;font-size:20px;display:flex;align-items:center;gap:8px}
@@ -23,6 +23,10 @@
   .ctl{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
   .ins{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:12px;padding:10px;border:2px dashed color-mix(in srgb,var(--line) 40%,transparent);border-radius:12px}
   .ins label{display:flex;flex-direction:column;font-size:12px;font-weight:700;color:var(--muted)}
+  .ins .stp{display:inline-flex;align-items:stretch;border:2.5px solid var(--line);border-radius:12px;overflow:hidden;background:#ffe9b8;margin-top:3px}
+  .ins .stp button{border:0;background:#ffe9b8;color:var(--ink);font-size:18px;font-weight:900;width:30px;cursor:pointer}
+  .ins .stp button:hover{background:#ffd27a}
+  .ins .stp input{border:0;border-left:2px solid var(--line);border-right:2px solid var(--line);border-radius:0;width:64px;text-align:center;font-weight:800}
   .ins input{width:76px;padding:5px 8px;border:2px solid var(--line);border-radius:8px;font:inherit;font-size:16px;background:var(--paper);color:var(--ink)}
   .drag-hint{position:absolute;right:16px;top:12px;font-size:13px;background:#ffd76b;color:#3a2a20;border-radius:999px;padding:3px 10px;font-family:var(--font-round);z-index:2}
   .board{position:relative}
@@ -33,15 +37,15 @@
 </style>
 </head>
 <body>
-<script src="js/common.js?v=4"></script>
-<script src="js/widgets.js?v=4"></script>
-<script src="js/content-g1.js?v=4"></script>
-<script src="js/content-g2.js?v=4"></script>
-<script src="js/content-g3.js?v=4"></script>
-<script src="js/content-g4.js?v=4"></script>
-<script src="js/content-g5.js?v=4"></script>
-<script src="js/content-g6.js?v=4"></script>
-<script src="js/content-j7.js?v=4"></script><script src="js/content-j8.js?v=4"></script><script src="js/content-j9.js?v=4"></script>
+<script src="js/common.js?v=5"></script>
+<script src="js/widgets.js?v=5"></script>
+<script src="js/content-g1.js?v=5"></script>
+<script src="js/content-g2.js?v=5"></script>
+<script src="js/content-g3.js?v=5"></script>
+<script src="js/content-g4.js?v=5"></script>
+<script src="js/content-g5.js?v=5"></script>
+<script src="js/content-g6.js?v=5"></script>
+<script src="js/content-j7.js?v=5"></script><script src="js/content-j8.js?v=5"></script><script src="js/content-j9.js?v=5"></script><script src="js/content-jv.js?v=6"></script>
 <script>App.topbar('圖解概念館','改數字、按下一步，看算式怎麼來','index.html','回教室');</script>
 
 <main class="wrap" id="main"></main>
@@ -113,25 +117,32 @@ function playerView(id){
   P = { c, probs, pi:0, step:0, steps:[] };
 
   function renderProbs(){
-    $('#probs').innerHTML = probs.map((p,i)=>`<button class="btn small ${i===P.pi?'sel':''}" data-i="${i}">題目 ${i+1}</button>`).join('')
+    $('#probs').innerHTML = probs.map((p,i)=>`<button class="btn small ${i===P.pi?'sel':''}" data-i="${i}">${p._l || '題目 ' + (i+1)}</button>`).join('')
       + (c.gen ? `<button class="btn small" id="rand">🎲 換新題</button>` : '');
     $('#probs').querySelectorAll('[data-i]').forEach(b => b.onclick = () => load(+b.dataset.i));
-    if (c.gen) $('#rand').onclick = () => { probs[P.pi] = c.gen(); load(P.pi); };
+    if (c.gen) $('#rand').onclick = () => { probs[P.pi] = Object.assign({}, probs[P.pi], c.gen()); load(P.pi); };
   }
   function renderIns(){
     if (!c.ins) { $('#insBox').innerHTML = ''; return; }
     const p = probs[P.pi];
-    $('#insBox').innerHTML = `<div class="ins">${c.ins.map(([k,lab,mn,mx]) => `<label>${lab}<input type="number" data-k="${k}" min="${mn}" max="${mx}" value="${p[k]}"></label>`).join('')}
-      <button class="btn small green" id="go">自己出題</button><span class="err" id="err"></span></div>`;
-    $('#go').onclick = () => {
+    $('#insBox').innerHTML = `<div class="ins">${c.ins.map(([k,lab,mn,mx]) => `<label>${lab}<span class="stp"><button type="button" data-d="-1" data-k="${k}">−</button><input type="number" data-k="${k}" min="${mn}" max="${mx}" value="${p[k]}"><button type="button" data-d="1" data-k="${k}">＋</button></span></label>`).join('')}
+      <span class="err" id="err"></span></div>`;
+    // 改數字就馬上重畫黑板（停在目前這一步）
+    const apply = () => {
       const np = Object.assign({}, probs[P.pi]);
       let bad = '';
-      c.ins.forEach(([k,lab,mn,mx]) => { const v = Number($(`[data-k="${k}"]`).value); if (!Number.isFinite(v) || v < mn || v > mx) bad = `${lab} 請填 ${mn}～${mx}`; np[k] = v; });
+      c.ins.forEach(([k,lab,mn,mx]) => { const v = Number($(`input[data-k="${k}"]`).value); if (!Number.isFinite(v) || v < mn || v > mx) bad = `${lab} 請填 ${mn}～${mx}`; np[k] = v; });
       if (!bad && c.ok) bad = c.ok(np) || '';
       $('#err').textContent = bad;
       if (bad) return;
-      probs[P.pi] = np; load(P.pi);
+      probs[P.pi] = np;
+      P.steps = c.run(np).map(s => Array.isArray(s) ? { v:s[0], l:s[1], s:s[2] } : s);
+      P.step = Math.min(P.step, P.steps.length-1); show(true);
     };
+    $('#insBox').querySelectorAll('.stp button').forEach(b => b.onclick = () => {
+      const [k,,mn,mx,st] = c.ins.find(x => x[0] === b.dataset.k), inp = $(`input[data-k="${k}"]`);
+      inp.value = Math.max(mn, Math.min(mx, +(Number(inp.value) + (+b.dataset.d)*(st || 1)).toFixed(2))); apply(); });
+    $('#insBox').querySelectorAll('input').forEach(inp => inp.onchange = apply);
   }
   function load(i){
     P.pi = i; P.step = 0;
