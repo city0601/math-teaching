@@ -4,165 +4,87 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>獺獺老師的數學教室</title>
-<link rel="stylesheet" href="css/common.css">
+<link rel="stylesheet" href="css/common.css?v=2">
 <style>
-  body{overflow-x:hidden}
-  .scene-wrap{max-width:1100px;margin:0 auto;padding:12px 18px 100px;position:relative}
-  .scene{width:100%;height:auto;display:block;border:3px solid var(--line);border-radius:22px;box-shadow:var(--shadow);background:#fdf6e8}
-  .hot{cursor:pointer}
-  .hot .tag{transition:transform .15s}
-  .hot:hover .tag rect{fill:#ffb84d}
-  .hot.active .tag rect{fill:#ffb84d}
-  .bubble{position:absolute;left:64%;top:60%;max-width:280px;background:#fff;color:#23312b;border:2.5px solid #23312b;
-    border-radius:18px;padding:10px 14px;font-weight:700;font-size:15px;box-shadow:0 3px 0 #23312b}
-  .bubble:after{content:"";position:absolute;left:40px;top:-16px;border:8px solid transparent;border-bottom-color:#23312b}
-  .panel{position:fixed;right:18px;top:76px;width:340px;max-width:calc(100vw - 36px);z-index:30;display:none}
-  .panel.show{display:block;animation:fadeIn .3s}
-  .panel h2{margin:0 0 6px}
-  .panel .go{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+  body{overflow:hidden;height:100vh}
+  #stage{position:fixed;inset:0;top:0;z-index:0;background:linear-gradient(#ffe9c7,#fbf3e4)}
+  #stage canvas{display:block;outline:none}
+  .topbar{background:transparent;border:0;backdrop-filter:none;pointer-events:none}
+  .topbar > *{pointer-events:auto}
+  .topbar .titlecard{display:flex;align-items:center;gap:8px;background:var(--paper);border:3px solid var(--line);border-radius:18px;padding:4px 14px 4px 6px;box-shadow:var(--shadow-s)}
+  .lab{position:fixed;z-index:5;transform:translate(-50%,-100%);pointer-events:auto;cursor:pointer;white-space:nowrap;
+    font-family:var(--font-round);font-size:15px;padding:5px 13px;border-radius:12px;border:2.5px solid #3a2a20;background:#fffdf8;color:#3a2a20;
+    box-shadow:0 3px 0 #3a2a20;transition:background .15s, transform .15s}
+  .lab:after{content:"";position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);border:6px solid transparent;border-top-color:#3a2a20}
+  .lab:hover,.lab.on{background:#ffb238;transform:translate(-50%,-112%) scale(1.06)}
+  .lab.hide{display:none}
+  .bubble{position:fixed;z-index:6;transform:translate(-22%,-100%);max-width:250px;background:#fff;color:#3a2a20;border:3px solid #3a2a20;
+    border-radius:18px;padding:10px 15px;font-family:var(--font-round);font-size:16px;box-shadow:0 4px 0 #3a2a20;pointer-events:none;transition:opacity .2s}
+  .bubble:after{content:"";position:absolute;left:22%;bottom:-16px;transform:translateX(-50%);border:8px solid transparent;border-top-color:#3a2a20}
+  .panel{position:fixed;right:20px;top:84px;width:360px;max-width:calc(100vw - 40px);z-index:30;display:none;max-height:calc(100vh - 190px);overflow:auto}
+  .panel.show{display:block;animation:slideIn .35s cubic-bezier(.3,1.4,.5,1)}
+  @keyframes slideIn{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+  .panel h2{margin:4px 0 8px;font-size:24px}
+  .panel .go{display:flex;flex-direction:column;gap:10px;margin-top:16px}
   .panel .go .btn{justify-content:space-between}
-  .dock{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;
-    background:var(--paper);border:2.5px solid var(--line);border-radius:22px;padding:8px 10px;box-shadow:var(--shadow);z-index:25;max-width:calc(100vw - 24px)}
-  .dock button{border:0;background:none;cursor:pointer;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:12px;font-weight:700;font-size:14px}
+  .panel .big-ico{font-size:40px;line-height:1}
+  .dock{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:4px;flex-wrap:wrap;justify-content:center;
+    background:var(--paper);border:3px solid var(--line);border-radius:24px;padding:7px 8px;box-shadow:var(--shadow);z-index:25;max-width:calc(100vw - 24px)}
+  .dock button{border:0;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:0;padding:5px 11px;border-radius:14px;font-family:var(--font-round);font-size:13px;transition:transform .15s, background .15s}
+  .dock button i{font-style:normal;font-size:24px;line-height:1.2}
+  .dock button:hover{transform:translateY(-4px)}
   .dock button:hover,.dock button.active{background:var(--soft)}
-  .hint{text-align:center;margin-top:10px;font-size:14px}
+  .hint{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:20;font-family:var(--font-round);font-size:14px;
+    background:rgba(58,42,32,.82);color:#fff;padding:6px 16px;border-radius:999px;white-space:nowrap}
+  .loading{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--bg);font-family:var(--font-round);font-size:18px;transition:opacity .5s}
+  .loading .logo{animation:bob 1.2s ease-in-out infinite}
   .story h3{margin:8px 0 4px}
-  .story .q{font-weight:700}
+  .fallback{position:fixed;inset:80px 20px 120px;display:none;align-items:center;justify-content:center;text-align:center}
+  @media (max-width:720px){.panel{top:auto;bottom:110px;right:10px;left:10px;width:auto;max-height:50vh}.lab{font-size:13px;padding:3px 9px}.hint{display:none}}
 </style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
 </head>
 <body>
-<script src="js/common.js"></script>
-<script>App.topbar('獺獺老師的數學教室','國小數學・看得見的核心概念');</script>
-
-<div class="scene-wrap">
-  <svg class="scene" viewBox="0 0 1000 620" id="scene" role="img" aria-label="教室">
-    <!-- 牆與地板 -->
-    <rect x="0" y="0" width="1000" height="380" fill="#f9ecd2"/>
-    <rect x="0" y="380" width="1000" height="240" fill="#d9a86c"/>
-    <g stroke="#c4904f" stroke-width="2">
-      <line x1="0" y1="430" x2="1000" y2="430"/><line x1="0" y1="490" x2="1000" y2="490"/><line x1="0" y1="560" x2="1000" y2="560"/>
-    </g>
-    <rect x="0" y="372" width="1000" height="10" fill="#a8743f"/>
-    <!-- 窗 -->
-    <g><rect x="840" y="60" width="130" height="170" rx="8" fill="#bfe6ff" stroke="#6b4a2b" stroke-width="6"/>
-      <line x1="905" y1="60" x2="905" y2="230" stroke="#6b4a2b" stroke-width="5"/><line x1="840" y1="145" x2="970" y2="145" stroke="#6b4a2b" stroke-width="5"/>
-      <circle cx="940" cy="95" r="16" fill="#ffe38a"/></g>
-    <!-- 時鐘 -->
-    <g><circle cx="700" cy="70" r="30" fill="#fff" stroke="#3b2a1e" stroke-width="5"/>
-      <line x1="700" y1="70" x2="700" y2="50" stroke="#3b2a1e" stroke-width="4" stroke-linecap="round"/>
-      <line x1="700" y1="70" x2="716" y2="78" stroke="#3b2a1e" stroke-width="4" stroke-linecap="round"/></g>
-
-    <!-- 黑板：圖解概念館 -->
-    <g class="hot" data-zone="concept">
-      <rect x="290" y="110" width="360" height="200" rx="10" fill="#21473c" stroke="#8a6a43" stroke-width="12"/>
-      <text x="470" y="160" fill="#f5f7f2" font-size="30" font-weight="800" text-anchor="middle">看得見的數學</text>
-      <text x="330" y="205" fill="#ffd76b" font-size="22">23 × 4 = ?</text>
-      <text x="330" y="245" fill="#8fd3ff" font-size="22">⅓ + ¼ = ⁷⁄₁₂</text>
-      <text x="520" y="215" fill="#f5f7f2" font-size="22">6 ) 75</text>
-      <text x="520" y="255" fill="#a6f0b8" font-size="22">面積 = 底×高</text>
-      <rect x="560" y="296" width="60" height="10" rx="3" fill="#fff"/>
-      <g class="tag"><rect x="390" y="86" width="160" height="36" rx="18" fill="#fff" stroke="#23312b" stroke-width="2.5"/>
-        <text x="470" y="110" font-size="18" font-weight="800" text-anchor="middle" fill="#23312b">圖解概念館</text></g>
-    </g>
-
-    <!-- 書櫃：單元測驗 -->
-    <g class="hot" data-zone="quiz">
-      <rect x="40" y="150" width="150" height="230" fill="#9b6b45" stroke="#3b2a1e" stroke-width="5"/>
-      <g stroke="#3b2a1e" stroke-width="4"><line x1="40" y1="225" x2="190" y2="225"/><line x1="40" y1="300" x2="190" y2="300"/></g>
-      <g stroke="#3b2a1e" stroke-width="2">
-        <rect x="52" y="168" width="18" height="55" fill="#f08a5d"/><rect x="72" y="175" width="16" height="48" fill="#4aa3df"/><rect x="90" y="165" width="20" height="58" fill="#ffd76b"/><rect x="112" y="172" width="16" height="51" fill="#8e6cc9"/><rect x="140" y="180" width="38" height="43" fill="#a6f0b8"/>
-        <rect x="52" y="245" width="22" height="53" fill="#4aa3df"/><rect x="76" y="250" width="16" height="48" fill="#f08a5d"/><rect x="94" y="242" width="18" height="56" fill="#a6f0b8"/><rect x="130" y="250" width="20" height="48" fill="#ffd76b"/>
-      </g>
-      <g class="tag"><rect x="50" y="118" width="130" height="36" rx="18" fill="#fff" stroke="#23312b" stroke-width="2.5"/>
-        <text x="115" y="142" font-size="18" font-weight="800" text-anchor="middle" fill="#23312b">單元測驗</text></g>
-    </g>
-
-    <!-- 故事海報 -->
-    <g class="hot" data-zone="story">
-      <rect x="210" y="40" width="95" height="120" fill="#fff" stroke="#3b2a1e" stroke-width="3" transform="rotate(-3 257 100)"/>
-      <text x="255" y="80" font-size="14" text-anchor="middle" fill="#23312b" transform="rotate(-3 257 100)">今天的</text>
-      <text x="255" y="100" font-size="14" text-anchor="middle" fill="#23312b" transform="rotate(-3 257 100)">數學故事</text>
-      <text x="255" y="135" font-size="28" text-anchor="middle" transform="rotate(-3 257 100)">📖</text>
-      <g class="tag"><rect x="190" y="12" width="130" height="34" rx="17" fill="#fff" stroke="#23312b" stroke-width="2.5"/>
-        <text x="255" y="35" font-size="17" font-weight="800" text-anchor="middle" fill="#23312b">每日小故事</text></g>
-    </g>
-
-    <!-- 畫架：邏輯推理 -->
-    <g class="hot" data-zone="logic">
-      <line x1="740" y1="380" x2="770" y2="200" stroke="#6b4a2b" stroke-width="7"/><line x1="830" y1="380" x2="800" y2="200" stroke="#6b4a2b" stroke-width="7"/>
-      <rect x="725" y="200" width="120" height="105" fill="#fff" stroke="#3b2a1e" stroke-width="3"/>
-      <circle cx="770" cy="252" r="28" fill="none" stroke="#f08a5d" stroke-width="3"/><circle cx="800" cy="252" r="28" fill="none" stroke="#4aa3df" stroke-width="3"/>
-      <text x="785" y="257" font-size="14" text-anchor="middle" fill="#23312b">?</text>
-      <g class="tag"><rect x="725" y="160" width="120" height="34" rx="17" fill="#fff" stroke="#23312b" stroke-width="2.5"/>
-        <text x="785" y="183" font-size="17" font-weight="800" text-anchor="middle" fill="#23312b">邏輯推理</text></g>
-    </g>
-
-    <!-- 地毯 + 螢幕：練習場 -->
-    <g class="hot" data-zone="practice">
-      <ellipse cx="150" cy="540" rx="140" ry="55" fill="#7cc4b0" stroke="#3b2a1e" stroke-width="3"/>
-      <rect x="85" y="410" width="130" height="80" rx="8" fill="#23312b" stroke="#3b2a1e" stroke-width="3"/>
-      <text x="150" y="445" font-size="22" text-anchor="middle" fill="#ffd76b" font-weight="800">8 × 7 = ?</text>
-      <rect x="100" y="458" width="28" height="18" rx="4" fill="#4aa3df"/><rect x="136" y="458" width="28" height="18" rx="4" fill="#f08a5d"/><rect x="172" y="458" width="28" height="18" rx="4" fill="#a6f0b8"/>
-      <g class="tag"><rect x="85" y="372" width="130" height="34" rx="17" fill="#fff" stroke="#23312b" stroke-width="2.5"/>
-        <text x="150" y="395" font-size="17" font-weight="800" text-anchor="middle" fill="#23312b">數學練習場</text></g>
-    </g>
-
-    <!-- 書桌：我的成績 -->
-    <g class="hot" data-zone="me" transform="translate(-200 70)">
-      <rect x="560" y="430" width="150" height="20" fill="#c98b4f" stroke="#3b2a1e" stroke-width="3"/>
-      <rect x="572" y="450" width="10" height="70" fill="#8a5a33"/><rect x="688" y="450" width="10" height="70" fill="#8a5a33"/>
-      <rect x="600" y="412" width="60" height="20" fill="#fff" stroke="#3b2a1e" stroke-width="2"/>
-      <text x="630" y="428" font-size="14" text-anchor="middle" fill="#e2574c" font-weight="800">100</text>
-      <g class="tag"><rect x="575" y="372" width="120" height="34" rx="17" fill="#fff" stroke="#23312b" stroke-width="2.5"/>
-        <text x="635" y="395" font-size="17" font-weight="800" text-anchor="middle" fill="#23312b">我的成績</text></g>
-    </g>
-
-    <!-- 課桌椅（裝飾） -->
-    <g stroke="#3b2a1e" stroke-width="3">
-      <rect x="780" y="470" width="120" height="16" fill="#c98b4f"/><rect x="790" y="486" width="8" height="50" fill="#8a5a33"/><rect x="882" y="486" width="8" height="50" fill="#8a5a33"/>
-    </g>
-
-    <!-- 獺獺老師 -->
-    <g id="teacher" transform="translate(600 245)">
-      <ellipse cx="60" cy="170" rx="50" ry="10" fill="rgba(0,0,0,.15)"/>
-      <rect x="25" y="95" width="70" height="75" rx="30" fill="#b98457" stroke="#3b2a1e" stroke-width="3.5"/>
-      <ellipse cx="60" cy="135" rx="24" ry="28" fill="#f3dcc0"/>
-      <line x1="95" y1="120" x2="140" y2="70" stroke="#6b4a2b" stroke-width="5" stroke-linecap="round"/>
-      <foreignObject x="0" y="0" width="120" height="120"><div xmlns="http://www.w3.org/1999/xhtml" id="teacherHead"></div></foreignObject>
-    </g>
-  </svg>
-  <div class="bubble" id="bubble">嗨！我是獺獺老師。點教室裡的任何一個地方，看看那裡可以學什麼！</div>
-  <p class="hint muted">點教室裡的標籤或下面的按鈕看介紹，按「進去」開始學。</p>
-</div>
-
+<script src="js/common.js?v=2"></script>
+<script>
+  App.topbar('', '');
+  const tb = document.querySelector('.topbar'); tb.querySelector('h1').remove(); tb.querySelector('.sub').remove();
+  const brand = tb.querySelector('.brand'); brand.outerHTML = `<a class="titlecard" href="index.html" style="text-decoration:none">${App.otter(42)}<h1 style="margin:0;font-size:21px">獺獺老師的數學教室</h1></a>`;
+</script>
+<div id="stage"></div>
+<div class="loading" id="loading"><div id="ldo"></div><div>獺獺老師正在準備教室…</div></div>
+<div class="fallback card" id="fallback"><div><h2>教室的 3D 畫面載入不了</h2><p class="muted">可能是沒有網路或瀏覽器不支援 3D。下面的按鈕一樣可以進到每一區喔！</p></div></div>
+<div id="labels"></div>
+<div class="bubble" id="bubble">嗨！我是獺獺老師。點教室裡的東西，看看每一區可以學什麼！</div>
 <aside class="panel card" id="panel"></aside>
-
+<div class="hint" id="hint">🖱️ 拖曳可以轉動教室，滾輪可以拉近拉遠，點東西看介紹</div>
 <nav class="dock" id="dock"></nav>
 
 <script>
-document.getElementById('teacherHead').innerHTML = App.otter(120);
-
+document.getElementById('ldo').innerHTML = App.otter(90);
 const ZONES = {
   concept:{icon:'💡', name:'圖解概念館', say:'先在黑板看懂概念！改數字、按下一步，算式就會一步步長出來。',
     text:'一上到六上每個單元的核心概念，都有圖解和小動畫。可以自己改數字、換題目，按「下一步」看每一步是怎麼來的，還可以打開語音聽老師講。',
-    chips:['一上～六上','動手改數字','語音講解'], links:[['進去圖解概念館','concepts.html']]},
-  quiz:{icon:'📝', name:'單元測驗', say:'書櫃裡每一本都是一個單元的測驗，學完就來試試看！',
+    chips:['一上～六上','152 個概念','動手改數字','語音講解'], links:[['進去圖解概念館','concepts.html']]},
+  quiz:{icon:'📚', name:'單元測驗', say:'書櫃裡每一本都是一個單元的測驗，學完就來試試看！',
     text:'每個單元一份 20 題選擇題，題目每次都會重新出。交卷馬上看分數，每一題都有解析，錯的題目可以直接跳去對應的概念圖解。',
     chips:['每單元 20 題','每題都有解析','錯題連到圖解'], links:[['進去單元測驗','quiz.html']]},
   practice:{icon:'🎮', name:'數學練習場', say:'練完題目，來玩一場快問快答！看你能拿到什麼等級。',
-    text:'限時快問快答，把基本功練到又快又準。答錯會告訴你為什麼。每場結束依分數給等級：銅、銀、金、鑽石、大師。',
-    chips:['限時 60 秒','答錯有說明','五種等級'], links:[['進去練習場','practice.html']]},
+    text:'限時 60 秒快問快答，把基本功練到又快又準。答錯會告訴你為什麼。每場結束依答對題數給等級：銅、銀、金、鑽石、大師。',
+    chips:['限時 60 秒','12 種遊戲','五種等級'], links:[['進去練習場','practice.html']]},
   logic:{icon:'🧩', name:'邏輯推理', say:'比較問題就畫兩個圈，一起來推理！',
     text:'「大小圈」一步一步畫給你看比較問題；還有「誰高誰矮」排順序、「誰說的是真話」、「猜數字幾 A 幾 B」三個推理小遊戲。',
     chips:['大小圈','排順序','真話假話','幾 A 幾 B'], links:[['進去邏輯推理','logic.html']]},
   me:{icon:'🏅', name:'我的成績', say:'看看自己學了多少、拿了幾顆星星！',
-    text:'記錄你看過的概念、每個單元的最高分、練習場最佳成績。資料只存在這台電腦的瀏覽器裡。',
-    chips:['學習進度','最高分','星星'], links:[['看我的成績','me.html']]},
+    text:'記錄你看過的概念、每個單元的最高分、練習場最佳成績和稱號。資料只存在這台電腦的瀏覽器裡。',
+    chips:['學習進度','最高分','稱號'], links:[['看我的成績','me.html']]},
   story:{icon:'📖', name:'每日小故事', say:'每天一個數學小故事，讀完還有一題小問題！', story:true}
 };
-
 const STORIES = [
-  {t:'披薩怎麼分才公平', s:'小安和三個朋友要分一個披薩。媽媽切成 8 片，每個人可以拿幾片？小安說：「8 片分給 4 個人，每人 2 片。」後來又來了 4 個朋友，披薩還是 8 片。', q:'現在 8 個人分 8 片，每人拿到整個披薩的幾分之幾？', a:'每人 1 片，也就是 1/8 個披薩。人變多，每一份就變小。'},
+  {t:'披薩怎麼分才公平', s:'小安和三個朋友要分一個披薩。媽媽切成 8 片，每個人可以拿 2 片。後來又來了 4 個朋友，披薩還是 8 片。', q:'現在 8 個人分 8 片，每人拿到整個披薩的幾分之幾？', a:'每人 1 片，也就是 1/8 個披薩。人變多，每一份就變小。'},
   {t:'跳格子的規律', s:'小晴在走廊跳格子：第 1 次跳到第 3 格，第 2 次跳到第 6 格，第 3 次跳到第 9 格。她發現每次都多跳 3 格。', q:'第 7 次會跳到第幾格？', a:'每次多 3 格，第 7 次就是 3 × 7 = 21 格。'},
   {t:'影子有多長', s:'中午時，1 公尺高的竿子影子長 50 公分。學校旗竿的影子同時是 4 公尺。影子和高度一起放大縮小。', q:'旗竿大約幾公尺高？', a:'影子是竿子高度的一半，所以旗竿高度是影子的 2 倍：8 公尺。'},
   {t:'存零用錢', s:'阿哲每週存 35 元，他想買一個 280 元的模型。', q:'他要存幾週才夠？', a:'280 ÷ 35 = 8，存 8 週剛好。'},
@@ -170,33 +92,298 @@ const STORIES = [
   {t:'雞和兔子', s:'農場籠子裡有雞和兔子，一共 10 個頭、28 隻腳。', q:'兔子有幾隻？', a:'假設全是雞，腳有 20 隻，少了 8 隻。每把一隻雞換成兔子多 2 隻腳，所以兔子 8 ÷ 2 = 4 隻。'},
   {t:'哪一杯比較甜', s:'甲杯：2 匙糖加 10 杯水；乙杯：3 匙糖加 12 杯水。', q:'哪一杯比較甜？', a:'甲：每杯水 0.2 匙糖；乙：每杯水 0.25 匙糖。乙比較甜。'}
 ];
-
-const panel = document.getElementById('panel');
-const bubble = document.getElementById('bubble');
+const panel = document.getElementById('panel'), bubble = document.getElementById('bubble');
+window.onZone = null; // 3D 場景掛勾
 function openZone(id){
   const z = ZONES[id];
-  document.querySelectorAll('.hot').forEach(h => h.classList.toggle('active', h.dataset.zone === id));
+  document.querySelectorAll('.lab').forEach(l => l.classList.toggle('on', l.dataset.zone === id));
   document.querySelectorAll('#dock button').forEach(b => b.classList.toggle('active', b.dataset.zone === id));
   bubble.textContent = z.say;
   if (z.story){
-    const day = Math.floor(Date.now()/86400000);
-    const st = STORIES[day % STORIES.length];
-    panel.innerHTML = `<h2>${z.icon} ${z.name}</h2><div class="story"><h3>${st.t}</h3><p>${st.s}</p>
-      <p class="q">想一想：${st.q}</p>
-      <details><summary class="btn small">看答案</summary><p class="note" style="margin-top:8px">${st.a}</p></details></div>
+    const st = STORIES[Math.floor(Date.now()/86400000) % STORIES.length];
+    panel.innerHTML = `<div class="big-ico">${z.icon}</div><h2>${z.name}</h2><div class="story"><h3>${st.t}</h3><p>${st.s}</p>
+      <p style="font-weight:700">想一想：${st.q}</p>
+      <details><summary class="btn small">看答案</summary><p class="note" style="margin-top:10px">${st.a}</p></details></div>
       <div class="go"><button class="btn" onclick="closePanel()">回到教室 ✕</button></div>`;
   } else {
-    panel.innerHTML = `<h2>${z.icon} ${z.name}</h2><p>${z.text}</p>
+    panel.innerHTML = `<div class="big-ico">${z.icon}</div><h2>${z.name}</h2><p>${z.text}</p>
       <div class="row">${z.chips.map(c=>`<span class="chip">${c}</span>`).join('')}</div>
       <div class="go">${z.links.map(([t,h])=>`<a class="btn primary" href="${h}">${t} <span>→</span></a>`).join('')}
       <button class="btn" onclick="closePanel()">回到教室 ✕</button></div>`;
   }
   panel.classList.add('show');
+  App.sfx('ok');
+  window.onZone && window.onZone(id);
 }
-function closePanel(){ panel.classList.remove('show'); document.querySelectorAll('.active').forEach(e=>e.classList.remove('active')); }
-document.querySelectorAll('.hot').forEach(h => h.addEventListener('click', () => openZone(h.dataset.zone)));
-document.getElementById('dock').innerHTML = Object.entries(ZONES).map(([k,z]) => `<button data-zone="${k}">${z.icon} ${z.name}</button>`).join('');
+function closePanel(){ panel.classList.remove('show'); document.querySelectorAll('.on,.active').forEach(e=>e.classList.remove('on','active')); window.onZone && window.onZone(null); }
+document.getElementById('dock').innerHTML = Object.entries(ZONES).map(([k,z]) => `<button data-zone="${k}"><i>${z.icon}</i>${z.name}</button>`).join('');
 document.querySelectorAll('#dock button').forEach(b => b.onclick = () => openZone(b.dataset.zone));
+setTimeout(() => { const h = document.getElementById('hint'); if (h) h.style.opacity = '0', h.style.transition = 'opacity 1s'; }, 9000);
+function failed(){ document.getElementById('loading').style.display = 'none'; document.getElementById('fallback').style.display = 'flex'; bubble.style.display = 'none'; }
+setTimeout(() => { if (!window.__scene3d) failed(); }, 12000);
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const host = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+host.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xffe9c7);
+scene.fog = new THREE.Fog(0xffe9c7, 22, 40);
+const camera = new THREE.PerspectiveCamera(42, innerWidth/innerHeight, .1, 100);
+camera.position.set(0, 7.2, 13.5);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 2.1, -1.2);
+controls.enableDamping = true; controls.dampingFactor = .08; controls.enablePan = false;
+controls.minAzimuthAngle = -.75; controls.maxAzimuthAngle = .75;
+controls.minPolarAngle = .75; controls.maxPolarAngle = 1.38;
+controls.minDistance = 7; controls.maxDistance = 20;
+controls.autoRotate = true; controls.autoRotateSpeed = .35;
+controls.addEventListener('start', () => controls.autoRotate = false);
+
+// 燈光
+scene.add(new THREE.HemisphereLight(0xfff6e6, 0xc59a6a, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+sun.position.set(6, 12, 7); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left:-12, right:12, top:12, bottom:-12, near:1, far:40 }); sun.shadow.bias = -.0008; sun.shadow.radius = 4;
+scene.add(sun);
+const warm = new THREE.PointLight(0xffd59a, 18, 14); warm.position.set(-2, 5.5, 1); scene.add(warm);
+
+// 卡通材質
+const grad = (() => { const d = new Uint8Array([90, 170, 255]); const t = new THREE.DataTexture(d, 3, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
+const M = (c, o={}) => new THREE.MeshToonMaterial({ color:c, gradientMap:grad, ...o });
+const OUT = new THREE.MeshBasicMaterial({ color:0x3a2a20, side:THREE.BackSide });
+const ZM = {}; // zone -> materials（滑過時發亮）
+function add(geo, mat, x=0, y=0, z=0, parent=scene, o={}){
+  const m = new THREE.Mesh(geo, mat); m.position.set(x,y,z); m.castShadow = o.cast !== false; m.receiveShadow = true;
+  if (o.rot) m.rotation.set(...o.rot);
+  if (o.outline !== false){ const ol = new THREE.Mesh(geo, OUT); ol.scale.setScalar(1 + (o.ow || .04)); ol.castShadow = false; m.add(ol);
+    if (o.olScale) ol.scale.set(...o.olScale); }
+  parent.add(m); return m;
+}
+const box = (w,h,d) => new THREE.BoxGeometry(w,h,d);
+const zoneGroup = (id) => { const g = new THREE.Group(); g.userData.zone = id; scene.add(g); return g; };
+function tex(w, h, draw){ const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); draw(x, w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  t.userData.redraw = () => { x.clearRect(0,0,w,h); draw(x, w, h); t.needsUpdate = true; }; return t; }
+const FONT = '"Huninn","Noto Sans TC","Microsoft JhengHei",sans-serif';
+
+// 房間
+add(box(18, .3, 13), M(0xd9a86c), 0, -.15, 0, scene, { outline:false });
+const plank = tex(512, 512, (x,w,h) => { x.fillStyle = '#dcab6f'; x.fillRect(0,0,w,h); x.strokeStyle = '#c4904f'; x.lineWidth = 4;
+  for (let i=0;i<=8;i++){ x.beginPath(); x.moveTo(0,i*64); x.lineTo(w,i*64); x.stroke(); for (let j=0;j<3;j++){ const px = ((i*137 + j*190) % w); x.beginPath(); x.moveTo(px,i*64); x.lineTo(px,i*64+64); x.stroke(); } } });
+plank.wrapS = plank.wrapT = THREE.RepeatWrapping; plank.repeat.set(3,2);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(18,13), M(0xffffff, { map:plank })); floor.rotation.x = -Math.PI/2; floor.position.y = .01; floor.receiveShadow = true; scene.add(floor);
+const wallTex = tex(256, 256, (x,w,h) => { x.fillStyle = '#fbe7c6'; x.fillRect(0,0,w,h); x.fillStyle = '#f6dcb2'; for (let i=0;i<w;i+=32) x.fillRect(i,0,16,h); });
+wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping; wallTex.repeat.set(6,2);
+add(box(18, 8, .3), M(0xffffff, { map:wallTex }), 0, 4, -6.5, scene, { outline:false });
+add(box(.3, 8, 13), M(0xf3d9b0), -9, 4, 0, scene, { outline:false });
+add(box(.3, 8, 13), M(0xf3d9b0), 9, 4, 0, scene, { outline:false });
+add(box(18, 1.1, .36), M(0xa8723f), 0, .55, -6.45, scene, { outline:false });
+// 窗戶（右牆）
+const win = new THREE.Group(); win.position.set(8.82, 4.3, -1.5); scene.add(win);
+const sky = tex(256, 256, (x,w,h) => { const g = x.createLinearGradient(0,0,0,h); g.addColorStop(0,'#8fd3ff'); g.addColorStop(1,'#d8f1ff'); x.fillStyle = g; x.fillRect(0,0,w,h);
+  x.fillStyle = '#ffe38a'; x.beginPath(); x.arc(190,60,30,0,7); x.fill(); x.fillStyle = '#fff'; [[60,90],[95,80],[125,95]].forEach(([a,b]) => { x.beginPath(); x.arc(a,b,24,0,7); x.fill(); });
+  x.fillStyle = '#7cc47c'; x.beginPath(); x.ellipse(70,260,120,70,0,0,7); x.fill(); });
+add(new THREE.PlaneGeometry(3.2, 3), new THREE.MeshBasicMaterial({ map:sky }), 0, 0, 0, win, { rot:[0,-Math.PI/2,0], outline:false, cast:false });
+[[0,1.6,3.6,.22],[0,-1.6,3.6,.22]].forEach(([y,z0,w,t]) => add(box(.25,t,w), M(0x8a5a33), -.05, z0, 0, win));
+[[-1.7],[0],[1.7]].forEach(([z]) => add(box(.25,3.4,.2), M(0x8a5a33), -.05, 0, z, win));
+add(box(.25,.2,3.6), M(0x8a5a33), -.05, 0, 0, win);
+// 時鐘
+const clockG = new THREE.Group(); clockG.position.set(5.2, 6.2, -6.25); scene.add(clockG);
+add(new THREE.CylinderGeometry(.75,.75,.15,40), M(0xffffff), 0, 0, 0, clockG, { rot:[Math.PI/2,0,0], ow:.08 });
+const hourH = add(box(.08,.42,.05), M(0x3a2a20), 0, 0, .1, clockG, { outline:false }); hourH.geometry.translate(0,.2,0);
+const minH = add(box(.05,.6,.05), M(0xe2574c), 0, 0, .12, clockG, { outline:false }); minH.geometry.translate(0,.28,0);
+// 天花板燈
+[-4, 0, 4].forEach(x => { add(new THREE.CylinderGeometry(.05,.05,1.4), M(0x3a2a20), x, 7.3, -1, scene, { outline:false });
+  add(new THREE.SphereGeometry(.45, 20, 16), new THREE.MeshBasicMaterial({ color:0xfff3c4 }), x, 6.5, -1, scene, { cast:false }); });
+
+// ===== 黑板：圖解概念館 =====
+const gB = zoneGroup('concept');
+const boardTex = tex(1024, 480, (x,w,h) => {
+  const g = x.createRadialGradient(w*.35,h*.3,50,w/2,h/2,w*.7); g.addColorStop(0,'#2f5c4d'); g.addColorStop(1,'#1d3d32'); x.fillStyle = g; x.fillRect(0,0,w,h);
+  x.globalAlpha = .07; x.fillStyle = '#fff'; for (let i=0;i<400;i++) x.fillRect(Math.random()*w, Math.random()*h, 2+Math.random()*30, 1.5); x.globalAlpha = 1;
+  x.textAlign = 'center'; x.fillStyle = '#f7f4ea'; x.font = `72px ${FONT}`; x.fillText('看得見的數學', w/2, 100);
+  x.textAlign = 'left'; x.font = `48px ${FONT}`;
+  x.fillStyle = '#ffd76b'; x.fillText('23 × 4 = 92', 70, 210);
+  x.fillStyle = '#8fd3ff'; x.fillText('1/3 + 1/4 = 7/12', 70, 300);
+  x.fillStyle = '#a6f0b8'; x.fillText('面積 = 底 × 高', 70, 390);
+  // 除法直式
+  x.fillStyle = '#f7f4ea'; x.font = `52px ${FONT}`; x.fillText('6', 640, 250); x.fillText('7 5', 720, 250);
+  x.strokeStyle = '#f7f4ea'; x.lineWidth = 5; x.beginPath(); x.moveTo(690,268); x.quadraticCurveTo(712,230,692,195); x.lineTo(830,195); x.stroke();
+  x.fillStyle = '#ff9d8a'; x.fillText('1 2', 720, 180); x.fillStyle = '#f7f4ea'; x.fillText('6', 760, 320); x.beginPath(); x.moveTo(700,335); x.lineTo(830,335); x.stroke();
+  x.fillText('1 5', 720, 390); x.fillStyle = '#ffd76b'; x.fillText('… 3', 840, 180);
+  x.strokeStyle = '#ffd76b'; x.beginPath(); x.arc(930, 380, 50, 0, Math.PI*1.5); x.stroke();
+});
+add(box(6.4, 3.0, .12), M(0xffffff, { map:boardTex }), 0, 3.9, -6.2, gB, { ow:.0 , outline:false });
+add(box(6.8, 3.4, .1), M(0xa8723f), 0, 3.9, -6.28, gB, { ow:.015 });
+add(box(6.0, .14, .35), M(0x8a5a33), 0, 2.25, -6.05, gB);
+add(box(.5, .1, .12), M(0xffffff), 1.6, 2.36, -6, gB, { outline:false });
+add(box(.4, .1, .12), M(0xffd76b), 2.2, 2.36, -6, gB, { outline:false });
+gB.userData.label = [0, 5.95, -6.2];
+
+// ===== 書櫃：單元測驗 =====
+const gQ = zoneGroup('quiz'); gQ.position.set(-7.6, 0, -4.2); gQ.rotation.y = Math.PI/2.6;
+add(box(2.6, 3.4, .1), M(0x6e4528), 0, 1.7, -.45, gQ, { ow:.02 });
+[-1.25, 1.25].forEach(x => add(box(.12, 3.4, 1), M(0x9b6b45), x, 1.7, 0, gQ, { ow:.03 }));
+add(box(2.62, .14, 1.04), M(0x9b6b45), 0, 3.42, 0, gQ, { ow:.03 });
+[0.25, 1.25, 2.25].forEach(y => add(box(2.3,.1,.85), M(0x9b6b45), 0, y, .1, gQ, { outline:false }));
+const bookCols = [0xff7a59, 0x5b8def, 0xffd76b, 0x2fa58a, 0xc07cf0, 0xff9db5];
+[0.3, 1.3, 2.3].forEach((y, s) => { let x = -1.05; while (x < 0.95){ const w = .14 + Math.random()*.12, h = .7 + Math.random()*.22;
+  const b = add(box(w, h, .6), M(bookCols[(Math.random()*6)|0]), x + w/2, y + h/2, .2, gQ, { ow:.05 }); if (Math.random()<.15) b.rotation.z = .18; x += w + .02; } });
+gQ.userData.label = [0, 3.85, 0];
+
+// ===== 海報：每日小故事 =====
+const gS = zoneGroup('story');
+const posterTex = tex(320, 420, (x,w,h) => { x.fillStyle = '#fffdf8'; x.fillRect(0,0,w,h); x.fillStyle = '#ffb238'; x.fillRect(0,0,w,70);
+  x.fillStyle = '#3a2a20'; x.textAlign = 'center'; x.font = `38px ${FONT}`; x.fillText('今日小故事', w/2, 50);
+  x.font = `120px serif`; x.fillText('📖', w/2, 220); x.font = `28px ${FONT}`; x.fillText('讀完再想一題', w/2, 300); x.fillText('🍕 ➗ 🐰', w/2, 360); });
+const poster = add(box(1.6, 2.1, .05), M(0xffffff, { map:posterTex }), -5.1, 4.4, -6.25, gS, { ow:.03 }); poster.rotation.z = .04;
+add(new THREE.SphereGeometry(.08), M(0xe2574c), -5.1, 5.4, -6.18, gS, { outline:false });
+gS.userData.label = [-5.1, 5.75, -6.2];
+
+// ===== 畫架：邏輯推理 =====
+const gL = zoneGroup('logic'); gL.position.set(5.6, 0, -3.4); gL.rotation.y = -.45;
+[[-.6, .15],[.6, -.15]].forEach(([x, r]) => { const leg = add(box(.12, 3.6, .12), M(0x8a5a33), x, 1.75, 0, gL); leg.rotation.z = r; });
+add(box(.12, 3.2, .12), M(0x8a5a33), 0, 1.6, -.6, gL).rotation.x = -.3;
+const vennTex = tex(400, 320, (x,w,h) => { x.fillStyle = '#fffdf8'; x.fillRect(0,0,w,h); x.lineWidth = 8;
+  x.strokeStyle = '#ff7a59'; x.beginPath(); x.arc(150,170,95,0,7); x.stroke(); x.strokeStyle = '#5b8def'; x.beginPath(); x.arc(250,170,95,0,7); x.stroke();
+  x.fillStyle = '#3a2a20'; x.font = `56px ${FONT}`; x.textAlign = 'center'; x.fillText('?', 200, 190); x.font = `30px ${FONT}`; x.fillText('狗', 110, 175); x.fillText('貓', 290, 175); });
+add(box(1.9, 1.55, .06), M(0xffffff, { map:vennTex }), 0, 2.55, .08, gL, { ow:.03 });
+add(box(1.8, .1, .3), M(0x8a5a33), 0, 1.72, .12, gL);
+gL.userData.label = [0, 3.75, 0];
+
+// ===== 地毯與遊戲機：數學練習場 =====
+const gP = zoneGroup('practice'); gP.position.set(-5.4, 0, 1.6);
+add(new THREE.CylinderGeometry(2.6, 2.6, .05, 48), M(0x7cc4b0), 0, .03, 0, gP, { ow:.01 });
+add(new THREE.CylinderGeometry(1.9, 1.9, .06, 48), M(0xa6e0cd), 0, .05, 0, gP, { outline:false });
+const cab = new THREE.Group(); cab.rotation.y = .55; gP.add(cab);
+add(box(1.6, 2.4, 1.1), M(0xff7a59), 0, 1.2, -.6, cab, { ow:.025 });
+const screenTex = tex(320, 240, (x,w,h) => { x.fillStyle = '#1c2b33'; x.fillRect(0,0,w,h); x.fillStyle = '#ffd76b'; x.font = `64px ${FONT}`; x.textAlign = 'center'; x.fillText('8 × 7 = ?', w/2, 110);
+  [['#5b8def','54'],['#2fa58a','56'],['#ff9db5','63']].forEach(([c,t],i) => { x.fillStyle = c; x.fillRect(30+i*95, 150, 80, 56); x.fillStyle = '#fff'; x.font = `34px ${FONT}`; x.fillText(t, 70+i*95, 190); }); });
+const scr = add(box(1.25, .95, .05), new THREE.MeshBasicMaterial({ map:screenTex }), 0, 1.75, -.03, cab, { outline:false });
+add(box(1.4, .3, .5), M(0x3a2a20), 0, 1.0, -.05, cab, { outline:false }).rotation.x = -.4;
+[[-.35,0xffd76b],[0,0x5b8def],[.35,0x2fa58a]].forEach(([x,c]) => add(new THREE.CylinderGeometry(.08,.08,.06,20), M(c), x, 1.12, .07, cab, { outline:false }).rotation.x = -.4 + Math.PI/2);
+add(new THREE.SphereGeometry(.55, 20, 14), M(0xffb238), 1.2, .45, .8, gP);   // 坐墊
+add(new THREE.SphereGeometry(.5, 20, 14), M(0x5b8def), -.9, .4, 1.3, gP);
+gP.userData.label = [0, 3.0, -.6];
+
+// ===== 講桌：我的成績 =====
+const gM = zoneGroup('me'); gM.position.set(-1.6, 0, -3.3);
+add(box(2.6, .18, 1.2), M(0xc98b4f), 0, 1.45, 0, gM, { ow:.03 });
+add(box(2.4, 1.35, 1.0), M(0xa8723f), 0, .72, 0, gM, { ow:.02 });
+const paperTex = tex(256, 180, (x,w,h) => { x.fillStyle = '#fff'; x.fillRect(0,0,w,h); x.fillStyle = '#e2574c'; x.font = `84px ${FONT}`; x.textAlign = 'center'; x.fillText('100', w/2, 110); x.strokeStyle = '#e2574c'; x.lineWidth = 6; x.beginPath(); x.ellipse(w/2, 80, 100, 60, 0, 0, 7); x.stroke(); });
+add(box(.8, .02, .58), M(0xffffff, { map:paperTex }), -.3, 1.56, .1, gM, { outline:false }).rotation.y = .2;
+add(new THREE.CylinderGeometry(.22, .18, .45, 20), M(0x2fa58a), .8, 1.77, -.1, gM);           // 筆筒
+[[-.06,0xffd76b],[.06,0xff7a59],[0,0x5b8def]].forEach(([x,c],i) => add(new THREE.CylinderGeometry(.03,.03,.7), M(c), .8+x, 2.0, -.1+x, gM, { outline:false }).rotation.z = x*3);
+const trophy = new THREE.Group(); trophy.position.set(-1.0, 1.55, -.2); gM.add(trophy);
+add(new THREE.CylinderGeometry(.15,.2,.12,20), M(0x8a5a33), 0, .06, 0, trophy);
+add(new THREE.CylinderGeometry(.04,.04,.25), M(0xffc83d), 0, .24, 0, trophy, { outline:false });
+add(new THREE.CylinderGeometry(.24,.1,.3,24), M(0xffc83d), 0, .5, 0, trophy);
+gM.userData.label = [0, 2.75, 0];
+
+// 學生桌椅（裝飾）
+function desk(x, z){ const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
+  add(box(1.5,.12,.9), M(0xe0a868), 0, 1.05, 0, g, { ow:.04 });
+  [[-.6,-.35],[.6,-.35],[-.6,.35],[.6,.35]].forEach(([a,b]) => add(box(.1,1,.1), M(0x7c5129), a, .5, b, g, { outline:false }));
+  add(box(1.1,.1,.8), M(0x5b8def), 0, .62, .95, g, { ow:.05 }); add(box(1.1,.8,.1), M(0x5b8def), 0, 1.05, 1.35, g, { ow:.05 });
+  add(box(.6,.02,.42), M(0xffffff), (Math.random()-.5)*.4, 1.12, 0, g, { outline:false }).rotation.y = Math.random()-.5; }
+[[1.6,0],[4.2,0],[1.6,2.8],[4.2,2.8]].forEach(([x,z]) => desk(x,z));
+// 盆栽
+function plant(x, z, s=1){ const g = new THREE.Group(); g.position.set(x,0,z); g.scale.setScalar(s); scene.add(g);
+  add(new THREE.CylinderGeometry(.42,.32,.7,20), M(0xff7a59), 0, .35, 0, g);
+  [[0,1.05,0,.55],[.3,.95,.15,.4],[-.3,.9,-.1,.42],[0,1.45,.05,.38]].forEach(([a,b,c,r]) => add(new THREE.SphereGeometry(r,16,12), M(0x5fb36a), a, b, c, g)); }
+plant(7.8, -5.4, 1.2); plant(-8, 4.5, 1); plant(7.9, 4.5, .9);
+
+// ===== 獺獺老師 =====
+const T = new THREE.Group(); T.position.set(3.0, 0, -4.3); T.rotation.y = -.35; scene.add(T);
+const fur = M(0xb98457), cream = M(0xf6e2c8), dark = M(0x3a2a20), shirt = M(0x2fa58a);
+add(new THREE.CapsuleGeometry(.62, .9, 8, 20), shirt, 0, 1.25, 0, T, { ow:.04 });
+[1.5,1.15,.8].forEach(y => add(new THREE.SphereGeometry(.07, 10, 8), M(0xfffdf8), 0, y, .6, T, { outline:false }));
+add(new THREE.TorusGeometry(.42, .07, 8, 24), M(0xfffdf8), 0, 1.98, 0, T, { outline:false }).rotation.x = Math.PI/2;
+[-.3,.3].forEach(x => add(new THREE.CapsuleGeometry(.2, .35, 6, 12), fur, x, .3, .05, T, { ow:.06 }));
+const tail = add(new THREE.CapsuleGeometry(.2, .9, 6, 12), fur, 0, .45, -.65, T, { ow:.06 }); tail.rotation.x = -1.1;
+const head = new THREE.Group(); head.position.set(0, 2.55, 0); T.add(head);
+add(new THREE.SphereGeometry(.72, 28, 22), fur, 0, 0, 0, head, { ow:.035 }).scale.set(1.08, .95, 1);
+add(new THREE.SphereGeometry(.42, 22, 16), cream, 0, -.2, .45, head, { outline:false }).scale.set(1.15,.8,.7);
+[-1,1].forEach(s => { add(new THREE.SphereGeometry(.2, 16, 12), fur, .58*s, .5, -.05, head, { ow:.08 }); add(new THREE.SphereGeometry(.1, 12, 10), M(0xe8b98f), .6*s, .52, .07, head, { outline:false }); });
+const eyes = [-1,1].map(s => { const e = add(new THREE.SphereGeometry(.09, 14, 12), dark, .24*s, .1, .66, head, { outline:false });
+  add(new THREE.SphereGeometry(.03, 8, 8), new THREE.MeshBasicMaterial({ color:0xffffff }), .03, .03, .07, e, { outline:false }); return e; });
+[-1,1].forEach(s => { const g = add(new THREE.TorusGeometry(.17, .03, 8, 24), dark, .24*s, .1, .7, head, { outline:false }); });
+add(box(.16,.03,.03), dark, 0, .12, .74, head, { outline:false });
+add(new THREE.SphereGeometry(.11, 14, 12), dark, 0, -.1, .8, head, { outline:false }).scale.set(1.3,.9,1);
+[-1,1].forEach(s => add(new THREE.SphereGeometry(.1, 12, 10), M(0xf2a1a1), .45*s, -.12, .55, head, { outline:false }).scale.set(1,.6,.5));
+const mouth = add(new THREE.TorusGeometry(.08, .02, 6, 16, Math.PI), dark, 0, -.24, .78, head, { outline:false }); mouth.rotation.z = Math.PI;
+const armL = new THREE.Group(); armL.position.set(-.62, 1.75, 0); T.add(armL);
+add(new THREE.CapsuleGeometry(.16, .6, 6, 12), fur, 0, -.38, 0, armL, { ow:.07 }); armL.rotation.z = -.35;
+const armR = new THREE.Group(); armR.position.set(.62, 1.75, 0); T.add(armR);
+add(new THREE.CapsuleGeometry(.16, .6, 6, 12), fur, 0, -.38, 0, armR, { ow:.07 }); armR.rotation.z = .5;
+const stick = add(new THREE.CylinderGeometry(.03, .03, 1.6), M(0x8a5a33), 0, -.9, .5, armR, { outline:false }); stick.rotation.x = 1.0;
+const tieTex = null;
+add(new THREE.ConeGeometry(.14, .35, 4), M(0xff7a59), 0, 1.85, .55, T, { outline:false }).rotation.x = Math.PI;
+
+// 標籤（HTML）
+const labelsEl = document.getElementById('labels');
+const zones = [gB, gQ, gS, gL, gP, gM];
+zones.forEach(g => { const d = document.createElement('div'); d.className = 'lab'; d.dataset.zone = g.userData.zone; d.textContent = ZONES[g.userData.zone].icon + ' ' + ZONES[g.userData.zone].name;
+  d.onclick = () => openZone(g.userData.zone); labelsEl.appendChild(d); g.userData.el = d;
+  g.traverse(o => { if (o.isMesh && o.material !== OUT && o.material.emissive) { o.material = o.material.clone(); (ZM[g.userData.zone] = ZM[g.userData.zone] || []).push(o.material); } }); });
+
+// 互動：滑過發亮、點擊開介紹
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+let hover = null, focus = null, downAt = null;
+function zoneAt(e){ const r = renderer.domElement.getBoundingClientRect(); mouse.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(mouse, camera); const hit = ray.intersectObjects(zones, true)[0]; if (!hit) return null;
+  let o = hit.object; while (o && !o.userData.zone) o = o.parent; return o ? o.userData.zone : null; }
+function setHover(z){ if (hover === z) return; if (hover) ZM[hover]?.forEach(m => m.emissive.setHex(0)); hover = z; if (z) ZM[z]?.forEach(m => m.emissive.setHex(0x3a2400));
+  renderer.domElement.style.cursor = z ? 'pointer' : 'grab'; document.querySelectorAll('.lab').forEach(l => l.classList.toggle('on', l.dataset.zone === z || l.dataset.zone === focus)); }
+renderer.domElement.addEventListener('pointermove', e => setHover(zoneAt(e)));
+renderer.domElement.addEventListener('pointerdown', e => downAt = [e.clientX, e.clientY]);
+renderer.domElement.addEventListener('pointerup', e => { if (downAt && Math.hypot(e.clientX-downAt[0], e.clientY-downAt[1]) < 6){ const z = zoneAt(e); if (z) openZone(z); } downAt = null; });
+let wave = 0;
+window.onZone = id => { focus = id; wave = 1.6; };
+T.traverse(o => o.userData.teacher = true);
+renderer.domElement.addEventListener('click', e => { const r = renderer.domElement.getBoundingClientRect(); mouse.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(mouse, camera); if (ray.intersectObject(T, true).length){ wave = 1.6; App.sfx('star'); bubble.textContent = App.pick(['嘿嘿，被你發現了！今天想學什麼？','數學不可怕，一步一步來就會懂！','錯誤是學習的好朋友喔！','點黑板看看，算式會自己長出來！']); } });
+
+// 每一幀：動畫 + 標籤位置
+const v = new THREE.Vector3(), clock = new THREE.Clock();
+let blinkT = 2;
+function place(el, x, y, z, hideBehind=true){ v.set(x,y,z).project(camera); const sx = (v.x+1)/2*innerWidth, sy = (1-v.y)/2*innerHeight;
+  el.style.left = sx+'px'; el.style.top = sy+'px'; el.classList.toggle('hide', v.z > 1); }
+function frame(){
+  const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
+  controls.update();
+  T.position.y = Math.abs(Math.sin(t*2.2))*.06;
+  head.rotation.z = Math.sin(t*1.3)*.06;
+  const tgt = focus ? zones.find(g => g.userData.zone === focus) : null;
+  let want = 0; if (tgt){ const wp = new THREE.Vector3(...tgt.userData.label); if (tgt.parent === scene && tgt.position.lengthSq()) wp.applyMatrix4(tgt.matrixWorld); want = Math.atan2(wp.x - T.position.x, wp.z - T.position.z) + .35; want = Math.max(-1.2, Math.min(1.2, want)); }
+  head.rotation.y += (want - head.rotation.y) * .08;
+  if (wave > 0){ wave -= dt; armL.rotation.z = -2.5 + Math.sin(t*14)*.35; } else armL.rotation.z += (-.35 - armL.rotation.z) * .1;
+  armR.rotation.z = .5 + Math.sin(t*1.6)*.08;
+  tail.rotation.z = Math.sin(t*3)*.25;
+  blinkT -= dt; const bl = blinkT < .12 ? .15 : 1; eyes.forEach(e => e.scale.y = bl); if (blinkT < 0) blinkT = 2 + Math.random()*3;
+  const now = new Date(); minH.rotation.z = -now.getMinutes()/60*Math.PI*2; hourH.rotation.z = -((now.getHours()%12)+now.getMinutes()/60)/12*Math.PI*2;
+  zones.forEach(g => { const [x,y,z] = g.userData.label; v.set(x,y,z); g.localToWorld(v.clone()); const w = g.localToWorld(new THREE.Vector3(x,y,z)); place(g.userData.el, w.x, w.y, w.z); });
+  const hp = head.localToWorld(new THREE.Vector3(.4, 1.05, 0)); place(bubble, hp.x, hp.y, hp.z);
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+function fit(){ const a = innerWidth/innerHeight; camera.aspect = a; camera.fov = a < 1 ? 62 : a < 1.4 ? 50 : 42; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); }
+addEventListener('resize', fit); fit();
+window.__scene3d = true;
+frame();
+const redrawAll = () => [boardTex, posterTex, vennTex, screenTex, paperTex].forEach(t => t.userData.redraw());
+document.fonts?.load(`48px Huninn`, '看得見的數學').then(redrawAll).catch(()=>{}); document.fonts?.ready.then(redrawAll);
+const ld = document.getElementById('loading'); ld.style.opacity = '0'; setTimeout(() => ld.remove(), 500);
 </script>
 </body>
 </html>

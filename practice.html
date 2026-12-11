@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>數學練習場｜獺獺老師的數學教室</title>
-<link rel="stylesheet" href="css/common.css">
+<link rel="stylesheet" href="css/common.css?v=2">
 <style>
   .game{display:flex;flex-direction:column;gap:8px}
   .game h3{margin:0}
@@ -12,9 +12,9 @@
   .hud{display:flex;justify-content:space-between;font-weight:800;font-size:18px;margin-bottom:10px}
   .timer{height:10px;border-radius:6px;background:var(--soft);overflow:hidden;margin-bottom:16px;border:2px solid var(--line)}
   .timer i{display:block;height:100%;background:var(--accent-2);transition:width .25s linear}
-  .stem{font-size:40px;font-weight:900;margin:18px 0;min-height:60px}
+  .stem{font-size:46px;font-family:var(--font-round);margin:18px 0;min-height:60px;animation:pop .35s}
   .choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .choices button{font-size:26px;font-weight:800;padding:16px;border-radius:16px;border:2.5px solid var(--line);background:var(--paper);box-shadow:0 4px 0 var(--line);cursor:pointer}
+  .choices button{font-size:28px;font-family:var(--font-round);padding:16px;border-radius:16px;border:2.5px solid var(--line);background:var(--paper);box-shadow:0 4px 0 var(--line);cursor:pointer}
   .choices button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
   .choices button.ok{background:#c9f0d9}.choices button.no{background:#ffd2cc}
   .why{min-height:48px;margin-top:14px;font-weight:700}
@@ -25,7 +25,7 @@
 </style>
 </head>
 <body>
-<script src="js/common.js"></script>
+<script src="js/common.js?v=2"></script>
 <script>App.topbar('數學練習場','限時 60 秒快問快答','index.html','回教室');</script>
 <main class="wrap" id="main"></main>
 <script>
@@ -60,8 +60,8 @@ const main = document.getElementById('main');
 
 function listView(){
   const best = App.data.game || {};
-  main.innerHTML = `<p class="muted">60 秒內答對越多題越好，連續答對還有加分。答錯會告訴你為什麼。等級：${TIERS.map(t=>`${t[1]}${t[0]}（${t[2]} 題起）`).join('、')}</p>
-    <div class="grid">${GAMES.map(g => { const b = best[g.id]; return `<div class="card game"><div class="row" style="justify-content:space-between"><h3>${g.icon} ${g.name}</h3><span class="chip">${g.g}</span></div>
+  main.innerHTML = App.heroBand('數學練習場','60 秒快問快答，看你能拿到哪個等級！') + `<p class="muted">60 秒內答對越多題越好，連續答對還有加分。答錯會告訴你為什麼。等級：${TIERS.map(t=>`${t[1]}${t[0]}（${t[2]} 題起）`).join('、')}</p>
+    <div class="grid">${GAMES.map(g => { const b = best[g.id]; return `<div class="card game lift"><div class="row" style="justify-content:space-between"><h3>${g.icon} ${g.name}</h3><span class="chip">${g.g}</span></div>
       <div class="muted" style="font-size:13px">${b!==undefined ? `最佳：答對 ${b} 題 ${tierOf(b)[1]} ${tierOf(b)[0]}` : '還沒玩過'}</div>
       <a class="btn primary" href="?g=${g.id}">開始挑戰 →</a></div>`; }).join('')}</div>`;
 }
@@ -88,6 +88,7 @@ function play(id){
     if (lock) return; lock = true;
     const ok = b.textContent === String(cur.a);
     b.classList.add(ok ? 'ok' : 'no');
+    App.sfx(ok ? 'ok' : 'no'); if (!ok){ b.classList.add('shake'); }
     if (ok){ right++; streak++; score += 10 + Math.min(streak-1, 5)*2; $('#why').textContent = streak >= 3 ? `連對 ${streak} 題！` : '答對了！'; setTimeout(next, 250); }
     else { wrong++; streak = 0; $('#ch').querySelectorAll('button').forEach(x => { if (x.textContent === String(cur.a)) x.classList.add('ok'); });
       $('#why').innerHTML = `正確答案是 <b>${cur.a}</b>：${cur.e}`; setTimeout(next, 1600); }
@@ -102,6 +103,7 @@ function play(id){
     const tier = tierOf(right), before = (App.data.game||{})[id];
     App.record('game', id, right);
     const stars = Math.floor(right/5); if (stars) App.addStars(stars);
+    if (right >= 15){ App.sfx('win'); App.confetti(); }
     main.innerHTML = `<div class="arena card"><div class="tier">${tier[1]}</div><h2 style="margin:4px 0">${tier[0]}級</h2>
       <p>答對 <b>${right}</b> 題、答錯 ${wrong} 題，得分 ${score}。拿到 ${stars} 顆 ⭐ ${before!==undefined && right>before ? '・刷新紀錄！' : ''}</p>
       <div class="tiers">${TIERS.map(t=>`<span class="${t===tier?'me':''}">${t[1]} ${t[0]} ${t[2]}+</span>`).join('')}</div>

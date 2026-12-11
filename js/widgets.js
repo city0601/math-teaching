@@ -377,5 +377,8 @@ const V = (() => {
 })();
 
 // 小工具：組文字
-const F = (n,d) => `<span style="display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;margin:0 3px"><span>${n}</span><span style="border-top:2px solid currentColor;padding:0 3px">${d}</span></span>`;
+const F = (n,d) => `<span class="frac" data-say="${d} 分之 ${n}" style="display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;margin:0 3px"><span>${n}</span><span style="border-top:2px solid currentColor;padding:0 3px">${d}</span></span>`;
 const Y_ = t => `<span class="chalk-y">${t}</span>`, B_ = t => `<span class="chalk-b">${t}</span>`, R_ = t => `<span class="chalk-r">${t}</span>`, G_ = t => `<span class="chalk-g">${t}</span>`;
+
+// 把 HTML 變成可以念的文字（分數念成「幾分之幾」）
+const plainSay = h => String(h).replace(/<span class="frac" data-say="([^"]*)"[^>]*><span>[^<]*<\/span><span[^>]*>[^<]*<\/span><\/span>/g,'$1').replace(/<[^>]+>/g,'');
