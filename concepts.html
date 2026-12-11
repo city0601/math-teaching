@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>圖解概念館｜獺獺老師的數學教室</title>
+<link rel="stylesheet" href="css/common.css">
+<style>
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;padding:6px;border:2.5px solid var(--line);border-radius:999px;background:var(--paper);width:max-content;max-width:100%}
+  .tabs button{border:0;background:none;padding:6px 16px;border-radius:999px;font-weight:800;cursor:pointer}
+  .tabs button.sel{background:var(--ink);color:var(--bg)}
+  .unit h3{margin:0 0 10px}
+  .cbtn{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;margin:8px 0;padding:8px 12px;border-radius:12px;
+    border:2px solid var(--line);background:#ffe3a3;color:#23312b;box-shadow:0 3px 0 var(--line);cursor:pointer;font-weight:700;font-size:14px}
+  .cbtn:hover{transform:translateY(-1px)}
+  .cbtn .seen{font-size:12px;color:var(--good)}
+  .cbtn .play{display:inline-flex;width:28px;height:22px;border-radius:999px;border:2px solid #23312b;align-items:center;justify-content:center;font-size:10px;background:#fff}
+  .player{display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:18px;align-items:start}
+  @media (max-width:860px){.player{grid-template-columns:1fr}}
+  .crumb{font-size:12px;color:var(--muted);font-weight:700}
+  .player h2{margin:2px 0 12px;font-size:22px}
+  .ctl{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .ins{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:12px;padding:10px;border:2px dashed color-mix(in srgb,var(--line) 40%,transparent);border-radius:12px}
+  .ins label{display:flex;flex-direction:column;font-size:12px;font-weight:700;color:var(--muted)}
+  .ins input{width:76px;padding:5px 8px;border:2px solid var(--line);border-radius:8px;font:inherit;font-size:16px;background:var(--paper);color:var(--ink)}
+  .lines{font-size:22px;line-height:1.9;text-align:center;margin-top:8px}
+  .lines .l{animation:fadeIn .45s ease both}
+  .lines .l.old{opacity:.75}
+  .prog{height:6px;background:rgba(255,255,255,.15);border-radius:4px;overflow:hidden;margin-top:10px}
+  .prog i{display:block;height:100%;background:#ffd76b;transition:width .3s}
+  .err{color:var(--bad);font-weight:700;font-size:13px}
+</style>
+</head>
+<body>
+<script src="js/common.js"></script>
+<script src="js/widgets.js"></script>
+<script src="js/content-g1.js"></script>
+<script src="js/content-g2.js"></script>
+<script src="js/content-g3.js"></script>
+<script src="js/content-g4.js"></script>
+<script src="js/content-g5.js"></script>
+<script src="js/content-g6.js"></script>
+<script>App.topbar('圖解概念館','改數字、按下一步，看算式怎麼來','index.html','回教室');</script>
+
+<main class="wrap" id="main"></main>
+
+<script>
+const GRADES = ['一上','二上','三上','四上','五上','六上'];
+const ALL = [];   // 攤平：每個概念 {g, u, ui, ci, c, id}
+UNITS.forEach((u, ui) => u.cs.forEach((c, ci) => ALL.push({ g:u.g, u, ui, ci, c, id:`${ui}-${ci}` })));
+const main = document.getElementById('main');
+
+function listView(grade){
+  grade = grade || App.data.lastGrade || '三上';
+  App.data.lastGrade = grade; App.save();
+  const seen = (App.data.seen || {});
+  const units = UNITS.map((u,i)=>[u,i]).filter(([u]) => u.g === grade);
+  const total = ALL.length;
+  main.innerHTML = `
+    <div class="tabs" id="tabs">${GRADES.map(g=>`<button class="${g===grade?'sel':''}" data-g="${g}">${g}</button>`).join('')}</div>
+    <p class="muted" style="font-size:14px">一上到六上，共 ${UNITS.length} 個單元、${total} 個核心概念，每一個都可以動手玩。你已經看過 ${Object.keys(seen).length} 個。</p>
+    <div class="grid">${units.map(([u,ui]) => `
+      <section class="card unit"><h3>${u.name}</h3>
+        ${u.cs.map((c,ci) => `<button class="cbtn" data-id="${ui}-${ci}"><span>${c.t}</span><span>${seen[ui+'-'+ci]?'<span class="seen">✓ 看過</span> ':''}<span class="play">▶</span></span></button>`).join('')}
+        <a class="btn small" style="margin-top:6px" href="quiz.html?u=${ui}">📝 這單元的測驗</a>
+      </section>`).join('')}</div>`;
+  main.querySelectorAll('#tabs button').forEach(b => b.onclick = () => listView(b.dataset.g));
+  main.querySelectorAll('.cbtn').forEach(b => b.onclick = () => { location.hash = b.dataset.id; });
+  App.stopSpeak();
+}
+
+let P = null; // 播放狀態
+function playerView(id){
+  const idx = ALL.findIndex(x => x.id === id);
+  if (idx < 0) return listView();
+  const it = ALL[idx], c = it.c;
+  const probs = c.ps ? c.ps.slice() : Array.from({length:4}, () => c.gen());
+  main.innerHTML = `
+    <div class="player">
+      <section class="card">
+        <div class="crumb">${it.g}・${it.u.name}</div>
+        <h2>${c.t}</h2>
+        <div class="note">${c.k}</div>
+        <div class="ctl" id="probs"></div>
+        <div id="insBox"></div>
+        <div class="ctl">
+          <button class="btn" id="prev">← 上一步</button>
+          <button class="btn primary" id="next">下一步 →</button>
+          <button class="btn" id="reset">重來</button>
+        </div>
+        <div class="ctl">
+          <button class="btn" id="voice">語音：${App.voiceOn?'開':'關'}</button>
+          <button class="btn" id="again">再聽一次</button>
+        </div>
+        <div class="ctl" style="justify-content:space-between">
+          <button class="btn" id="pc" ${idx===0?'disabled':''}>← 上一個概念</button>
+          <button class="btn" id="nc" ${idx===ALL.length-1?'disabled':''}>下一個概念 →</button>
+        </div>
+        <div class="ctl"><a class="btn small" href="#">☰ 概念列表</a><a class="btn small" href="quiz.html?u=${it.ui}">📝 單元測驗</a></div>
+      </section>
+      <section>
+        <div class="board"><div class="stage" id="stage"></div><div class="lines" id="lines"></div>
+          <div class="say" id="say"></div><div class="prog"><i id="bar"></i></div></div>
+      </section>
+    </div>`;
+  const $ = s => main.querySelector(s);
+  P = { c, probs, pi:0, step:0, steps:[] };
+
+  function renderProbs(){
+    $('#probs').innerHTML = probs.map((p,i)=>`<button class="btn small ${i===P.pi?'sel':''}" data-i="${i}">題目 ${i+1}</button>`).join('')
+      + (c.gen ? `<button class="btn small" id="rand">🎲 換新題</button>` : '');
+    $('#probs').querySelectorAll('[data-i]').forEach(b => b.onclick = () => load(+b.dataset.i));
+    if (c.gen) $('#rand').onclick = () => { probs[P.pi] = c.gen(); load(P.pi); };
+  }
+  function renderIns(){
+    if (!c.ins) { $('#insBox').innerHTML = ''; return; }
+    const p = probs[P.pi];
+    $('#insBox').innerHTML = `<div class="ins">${c.ins.map(([k,lab,mn,mx]) => `<label>${lab}<input type="number" data-k="${k}" min="${mn}" max="${mx}" value="${p[k]}"></label>`).join('')}
+      <button class="btn small green" id="go">自己出題</button><span class="err" id="err"></span></div>`;
+    $('#go').onclick = () => {
+      const np = Object.assign({}, probs[P.pi]);
+      let bad = '';
+      c.ins.forEach(([k,lab,mn,mx]) => { const v = Number($(`[data-k="${k}"]`).value); if (!Number.isFinite(v) || v < mn || v > mx) bad = `${lab} 請填 ${mn}～${mx}`; np[k] = v; });
+      if (!bad && c.ok) bad = c.ok(np) || '';
+      $('#err').textContent = bad;
+      if (bad) return;
+      probs[P.pi] = np; load(P.pi);
+    };
+  }
+  function load(i){
+    P.pi = i; P.step = 0;
+    const raw = c.run(probs[i]);
+    P.steps = raw.map(s => Array.isArray(s) ? { v:s[0], l:s[1], s:s[2] } : s);
+    renderProbs(); renderIns(); show();
+  }
+  function show(){
+    let v = '', lines = [];
+    for (let k=0; k<=P.step; k++){ const s = P.steps[k]; if (s.v) v = s.v; if (s.clear) lines = []; if (s.l) lines.push([s.l, k]); }
+    const cur = P.steps[P.step];
+    const stage = $('#stage');
+    if (stage.dataset.v !== v){ stage.innerHTML = v; stage.dataset.v = v; stage.firstElementChild && stage.firstElementChild.classList.add('fade-in'); }
+    $('#lines').innerHTML = lines.map(([l,k]) => `<div class="l ${k<P.step?'old':''}">${l}</div>`).join('');
+    const say = cur.s || (cur.l ? cur.l.replace(/<[^>]+>/g,'') : '');
+    $('#say').innerHTML = say;
+    $('#bar').style.width = ((P.step+1)/P.steps.length*100) + '%';
+    $('#prev').disabled = P.step === 0;
+    $('#next').textContent = P.step === P.steps.length-1 ? '完成 ✓' : '下一步 →';
+    App.speak(say);
+    if (P.step === P.steps.length-1 && !(App.data.seen||{})[id]){ App.record('seen', id, 1); App.addStars(1); App.toast('看完一個概念，拿到 1 顆 ⭐'); }
+  }
+  $('#next').onclick = () => { if (P.step < P.steps.length-1){ P.step++; show(); } else { App.toast('這題看完了！換下一題試試看'); if (P.pi < probs.length-1) load(P.pi+1); } };
+  $('#prev').onclick = () => { if (P.step > 0){ P.step--; show(); } };
+  $('#reset').onclick = () => { P.step = 0; show(); };
+  $('#voice').onclick = () => { App.voiceOn = !App.voiceOn; App.data.voice = App.voiceOn; App.save(); $('#voice').textContent = '語音：' + (App.voiceOn?'開':'關'); if (!App.voiceOn) App.stopSpeak(); };
+  $('#again').onclick = () => { const on = App.voiceOn; App.voiceOn = true; App.speak($('#say').textContent); App.voiceOn = on; };
+  $('#pc').onclick = () => location.hash = ALL[idx-1].id;
+  $('#nc').onclick = () => location.hash = ALL[idx+1].id;
+  load(0);
+  window.scrollTo(0,0);
+}
+
+App.voiceOn = App.data.voice !== false;
+function route(){ const h = location.hash.slice(1); if (h) playerView(h); else listView(App.qs('g')); }
+window.addEventListener('hashchange', route);
+route();
+document.addEventListener('keydown', e => {
+  if (!P || !location.hash.slice(1) || e.target.tagName === 'INPUT') return;
+  if (e.key === 'ArrowRight') main.querySelector('#next')?.click();
+  if (e.key === 'ArrowLeft') main.querySelector('#prev')?.click();
+});
+</script>
+</body>
+</html>

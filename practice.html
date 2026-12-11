@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>數學練習場｜獺獺老師的數學教室</title>
+<link rel="stylesheet" href="css/common.css">
+<style>
+  .game{display:flex;flex-direction:column;gap:8px}
+  .game h3{margin:0}
+  .arena{max-width:640px;margin:0 auto;text-align:center}
+  .hud{display:flex;justify-content:space-between;font-weight:800;font-size:18px;margin-bottom:10px}
+  .timer{height:10px;border-radius:6px;background:var(--soft);overflow:hidden;margin-bottom:16px;border:2px solid var(--line)}
+  .timer i{display:block;height:100%;background:var(--accent-2);transition:width .25s linear}
+  .stem{font-size:40px;font-weight:900;margin:18px 0;min-height:60px}
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .choices button{font-size:26px;font-weight:800;padding:16px;border-radius:16px;border:2.5px solid var(--line);background:var(--paper);box-shadow:0 4px 0 var(--line);cursor:pointer}
+  .choices button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+  .choices button.ok{background:#c9f0d9}.choices button.no{background:#ffd2cc}
+  .why{min-height:48px;margin-top:14px;font-weight:700}
+  .tier{font-size:56px}
+  .tiers{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;font-size:14px}
+  .tiers span{padding:4px 10px;border-radius:999px;border:2px solid var(--line)}
+  .tiers span.me{background:var(--accent)}
+</style>
+</head>
+<body>
+<script src="js/common.js"></script>
+<script>App.topbar('數學練習場','限時 60 秒快問快答','index.html','回教室');</script>
+<main class="wrap" id="main"></main>
+<script>
+const r = (a,b) => App.rnd(a,b), pk = a => App.pick(a);
+const nearN = (a, step=1) => App.shuffle([a+step, a-step, a+2*step, a-2*step, a+10].filter(x => x !== a && x >= 0)).slice(0,3);
+const gcd = App.gcd;
+// 每個遊戲：產生一題 { q, a, w:[3個錯的], e:為什麼 }
+const GAMES = [
+  { id:'add10', g:'一上', name:'10 以內加減', icon:'🍎', make(){ const a = r(0,10), b = r(0,10-a); return Math.random()<.5
+      ? { q:`${a} + ${b}`, a:a+b, w:nearN(a+b), e:`${a} 再數 ${b} 個是 ${a+b}` } : { q:`${a+b} − ${b}`, a, w:nearN(a), e:`${a+b} 拿走 ${b} 剩 ${a}` }; } },
+  { id:'make10', g:'一上', name:'湊成 10', icon:'🔟', make(){ const a = r(1,9); return { q:`${a} + □ = 10`, a:10-a, w:nearN(10-a), e:`${a} 和 ${10-a} 是 10 的好朋友` }; } },
+  { id:'add2', g:'二上', name:'二位數加減', icon:'➕', make(){ const a = r(11,89), b = r(10,99-a); return Math.random()<.5
+      ? { q:`${a} + ${b}`, a:a+b, w:nearN(a+b, pk([1,10])), e:`個位 ${a%10}+${b%10}，十位 ${Math.floor(a/10)}+${Math.floor(b/10)}${(a%10+b%10)>=10?'，記得進位':''}` }
+      : { q:`${a+b} − ${b}`, a, w:nearN(a, pk([1,10])), e:`${(a+b)%10 < b%10 ? '個位不夠減要借位，' : ''}${a+b} − ${b} = ${a}` }; } },
+  { id:'times', g:'二上', name:'九九乘法', icon:'✖️', make(){ const a = r(2,9), b = r(2,9); return { q:`${a} × ${b}`, a:a*b, w:App.shuffle([a*b+a, a*b-b, a*(b+1), a+b, (a-1)*b].filter(x=>x!==a*b)).slice(0,3), e:`${a} × ${b} = ${a*b}（${b} 個 ${a}）` }; } },
+  { id:'div', g:'三上', name:'除法與餘數', icon:'➗', make(){ const b = r(2,9), q = r(2,9), m = r(0,b-1), a = b*q+m; return { q:`${a} ÷ ${b}`, a:`${q}…${m}`, w:[`${q+1}…${m}`, `${q}…${m+1 < b ? m+1 : m-1}`, `${q-1}…${m+b}`], e:`${b} × ${q} = ${b*q}，餘 ${m}${m+b<b?'':'（餘數要比除數小）'}` }; } },
+  { id:'fraccmp', g:'三上', name:'同分母比大小', icon:'🍕', make(){ const d = r(4,12); let a = r(1,d-1), b = r(1,d-1); if (a===b) b = a===1?2:a-1; return { q:`${a}/${d} ○ ${b}/${d}`, a:a>b?'>':'<', w:[a>b?'<':'>','=','不能比'], e:'分母一樣，分子大的比較大' }; } },
+  { id:'dec', g:'四上', name:'小數加減', icon:'🔢', make(){ const a = r(10,500), b = r(10,400); const f = x => (x/100).toFixed(2); return { q:`${f(a)} + ${f(b)}`, a:f(a+b), w:[f(a+b+10), f(a+b-1), f(a+b+100)], e:'小數點對齊再加' }; } },
+  { id:'order', g:'四上', name:'先乘除後加減', icon:'🧮', make(){ const a = r(2,30), b = r(2,9), c = r(2,9); return Math.random()<.5
+      ? { q:`${a} + ${b} × ${c}`, a:a+b*c, w:[(a+b)*c, a+b+c, a*b+c].filter(x=>x!==a+b*c), e:`先算 ${b}×${c}=${b*c}` }
+      : { q:`(${a} + ${b}) × ${c}`, a:(a+b)*c, w:[a+b*c, a+b+c, a*b*c].filter(x=>x!==(a+b)*c), e:`括號先算 ${a+b}` }; } },
+  { id:'simplify', g:'五上', name:'約分最簡', icon:'✂️', make(){ const d = r(2,9), n = r(1,d-1), g = gcd(n,d), k = r(2,6); const N = n/g, D = d/g; return { q:`${n*k}/${d*k} = ?`, a:`${N}/${D}`, w:[`${N+1}/${D}`, `${D}/${N}`, `${N}/${D+1}`, `${n*k}/${d}`].filter(x=>x!==`${N}/${D}`).slice(0,3), e:`分子分母同除以 ${n*k/N}` }; } },
+  { id:'fracadd', g:'五上', name:'異分母加法', icon:'🧩', make(){ const b = r(2,6); let d = r(2,6); if (d===b) d++; const a = r(1,b-1), c = r(1,d-1), L = App.lcm(b,d), s = a*L/b + c*L/d, g = gcd(s,L); const ans = L/g===1 ? `${s/g}` : `${s/g}/${L/g}`; return { q:`${a}/${b} + ${c}/${d}`, a:ans, w:[`${a+c}/${b+d}`, `${s+1}/${L}`, `${a*c}/${b*d}`].filter(x=>x!==ans), e:`通分成 ${L} 分之：${a*L/b}/${L} + ${c*L/d}/${L}` }; } },
+  { id:'circle', g:'六上', name:'圓周長', icon:'⭕', make(){ const d = r(2,20); const f = x => String(+x.toFixed(2)); return { q:`直徑 ${d} 的圓周長`, a:f(d*3.14), w:[f(d*3.14*2), f(d*3), f(d*d*3.14)], e:`直徑 × 3.14 = ${f(d*3.14)}` }; } },
+  { id:'ratio', g:'六上', name:'基準量乘或除', icon:'⚖️', make(){ const [n,d] = pk([[1,2],[3,4],[2,3],[2,5],[3,2]]), b = d*r(2,12); return Math.random()<.5
+      ? { q:`${b} 的 ${n}/${d} 是？`, a:b*n/d, w:[b*d/n|0, b+n, b*n].filter(x=>x!==b*n/d), e:`基準量知道 → 乘：${b} × ${n}/${d}` }
+      : { q:`□ 的 ${n}/${d} 是 ${b*n/d}，□ = ?`, a:b, w:[b*n/d*n/d|0 || b+1, b*n/d+n, b+d].filter(x=>x!==b), e:`基準量不知道 → 除：${b*n/d} ÷ ${n}/${d}` }; } }
+];
+const TIERS = [['銅','🥉',0],['銀','🥈',8],['金','🥇',15],['鑽石','💎',22],['大師','👑',30]];
+const tierOf = n => TIERS.filter(t => n >= t[2]).pop();
+const main = document.getElementById('main');
+
+function listView(){
+  const best = App.data.game || {};
+  main.innerHTML = `<p class="muted">60 秒內答對越多題越好，連續答對還有加分。答錯會告訴你為什麼。等級：${TIERS.map(t=>`${t[1]}${t[0]}（${t[2]} 題起）`).join('、')}</p>
+    <div class="grid">${GAMES.map(g => { const b = best[g.id]; return `<div class="card game"><div class="row" style="justify-content:space-between"><h3>${g.icon} ${g.name}</h3><span class="chip">${g.g}</span></div>
+      <div class="muted" style="font-size:13px">${b!==undefined ? `最佳：答對 ${b} 題 ${tierOf(b)[1]} ${tierOf(b)[0]}` : '還沒玩過'}</div>
+      <a class="btn primary" href="?g=${g.id}">開始挑戰 →</a></div>`; }).join('')}</div>`;
+}
+
+function play(id){
+  const G = GAMES.find(g => g.id === id); if (!G) return listView();
+  let right = 0, wrong = 0, streak = 0, score = 0, t = 60, cur = null, lock = false;
+  main.innerHTML = `<div class="arena card"><h2 style="margin:0 0 8px">${G.icon} ${G.name}</h2>
+    <div class="hud"><span>✅ <b id="rt">0</b>　❌ <b id="wr">0</b></span><span>🔥 <b id="st">0</b></span><span>⏱ <b id="tm">60</b></span></div>
+    <div class="timer"><i id="bar" style="width:100%"></i></div>
+    <div class="stem" id="stem"></div><div class="choices" id="ch"></div><div class="why muted" id="why">準備好了嗎？</div></div>`;
+  const $ = s => main.querySelector(s);
+  function next(){
+    cur = G.make(); lock = false;
+    const w = [...new Set(cur.w.map(String))].filter(x => x !== String(cur.a));
+    const num = Number(cur.a); let k = 1;
+    while (w.length < 3 && Number.isFinite(num)){ const c = String(+(num + (k%2 ? Math.ceil(k/2) : -Math.ceil(k/2))).toFixed(2)); if (c !== String(cur.a) && !w.includes(c) && +c >= 0) w.push(c); k++; }
+    const opts = App.shuffle([String(cur.a), ...w.slice(0,3)]);
+    $('#stem').textContent = cur.q;
+    $('#ch').innerHTML = opts.map(o => `<button>${o}</button>`).join('');
+    $('#ch').querySelectorAll('button').forEach(b => b.onclick = () => pick(b));
+  }
+  function pick(b){
+    if (lock) return; lock = true;
+    const ok = b.textContent === String(cur.a);
+    b.classList.add(ok ? 'ok' : 'no');
+    if (ok){ right++; streak++; score += 10 + Math.min(streak-1, 5)*2; $('#why').textContent = streak >= 3 ? `連對 ${streak} 題！` : '答對了！'; setTimeout(next, 250); }
+    else { wrong++; streak = 0; $('#ch').querySelectorAll('button').forEach(x => { if (x.textContent === String(cur.a)) x.classList.add('ok'); });
+      $('#why').innerHTML = `正確答案是 <b>${cur.a}</b>：${cur.e}`; setTimeout(next, 1600); }
+    $('#rt').textContent = right; $('#wr').textContent = wrong; $('#st').textContent = streak;
+  }
+  next();
+  const timer = setInterval(() => {
+    t--; $('#tm').textContent = t; $('#bar').style.width = (t/60*100) + '%';
+    if (t <= 0){ clearInterval(timer); end(); }
+  }, 1000);
+  function end(){
+    const tier = tierOf(right), before = (App.data.game||{})[id];
+    App.record('game', id, right);
+    const stars = Math.floor(right/5); if (stars) App.addStars(stars);
+    main.innerHTML = `<div class="arena card"><div class="tier">${tier[1]}</div><h2 style="margin:4px 0">${tier[0]}級</h2>
+      <p>答對 <b>${right}</b> 題、答錯 ${wrong} 題，得分 ${score}。拿到 ${stars} 顆 ⭐ ${before!==undefined && right>before ? '・刷新紀錄！' : ''}</p>
+      <div class="tiers">${TIERS.map(t=>`<span class="${t===tier?'me':''}">${t[1]} ${t[0]} ${t[2]}+</span>`).join('')}</div>
+      <div class="row" style="justify-content:center;margin-top:16px"><a class="btn primary" href="?g=${id}">再玩一次</a><a class="btn" href="practice.html">選別的遊戲</a></div></div>`;
+  }
+}
+const g = App.qs('g'); if (g) play(g); else listView();
+</script>
+</body>
+</html>

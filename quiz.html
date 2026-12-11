@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>單元測驗｜獺獺老師的數學教室</title>
+<link rel="stylesheet" href="css/common.css">
+<style>
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;padding:6px;border:2.5px solid var(--line);border-radius:999px;background:var(--paper);width:max-content;max-width:100%}
+  .tabs button{border:0;background:none;padding:6px 16px;border-radius:999px;font-weight:800;cursor:pointer}
+  .tabs button.sel{background:var(--ink);color:var(--bg)}
+  .book{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .book h3{margin:0;font-size:17px}
+  .score{font-weight:800;color:var(--good)}
+  .q{margin:14px 0}
+  .q .stem{font-weight:700;font-size:17px;margin-bottom:8px}
+  .opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+  .opt{text-align:left;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--paper);cursor:pointer;font-weight:700;font-size:15px}
+  .opt:hover{background:var(--soft)}
+  .opt.pick{background:#ffe3a3;color:#23312b}
+  .opt.right{background:#c9f0d9;color:#23312b;border-color:var(--good)}
+  .opt.wrong{background:#ffd2cc;color:#23312b;border-color:var(--bad)}
+  .ex{margin-top:8px}
+  .num{display:inline-flex;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);align-items:center;justify-content:center;font-size:13px;margin-right:8px}
+  .result{text-align:center}
+  .result .big{font-size:64px;font-weight:900;color:var(--accent-2)}
+  .sticky{position:sticky;bottom:12px;display:flex;justify-content:center;margin-top:16px}
+</style>
+</head>
+<body>
+<script src="js/common.js"></script>
+<script src="js/widgets.js"></script>
+<script src="js/content-g1.js"></script>
+<script src="js/content-g2.js"></script>
+<script src="js/content-g3.js"></script>
+<script src="js/content-g4.js"></script>
+<script src="js/content-g5.js"></script>
+<script src="js/content-g6.js"></script>
+<script>App.topbar('單元測驗','每單元 20 題，交卷馬上看解析','index.html','回教室');</script>
+<main class="wrap" id="main"></main>
+<script>
+const GRADES = ['一上','二上','三上','四上','五上','六上'];
+const N = 20;
+const main = document.getElementById('main');
+
+function buildQuiz(ui){
+  const gens = UNITS[ui].qz, out = [], seen = new Set();
+  let tries = 0;
+  while (out.length < N && tries < 400){
+    tries++;
+    const g = gens[out.length % gens.length];
+    let q; try { q = g(); } catch(e){ console.error(e); continue; }
+    if (seen.has(q.q) && tries < 300) continue;
+    seen.add(q.q);
+    const w = q.w.slice();
+    const num = Number(q.a);
+    let k = 1;
+    while (w.length < 3){ const c = Number.isFinite(num) ? String(num + (k%2 ? k : -k)) : ['以上皆非','無法判斷','都對'][w.length]; if (c !== q.a && !w.includes(c)) w.push(c); k++; }
+    q.opts = App.shuffle([q.a, ...w.slice(0,3)]);
+    out.push(q);
+  }
+  return out;
+}
+
+function listView(grade){
+  grade = grade || App.data.lastGrade || '三上';
+  const best = App.data.quiz || {};
+  main.innerHTML = `
+    <div class="tabs" id="tabs">${GRADES.map(g=>`<button class="${g===grade?'sel':''}" data-g="${g}">${g}</button>`).join('')}</div>
+    <p class="muted" style="font-size:14px">挑一本來考！每次題目都不一樣，交卷後每一題都有解析，答錯的可以直接去看圖解。</p>
+    <div class="grid">${UNITS.map((u,i)=>[u,i]).filter(([u])=>u.g===grade).map(([u,i]) => `
+      <div class="card book"><div><h3>📘 ${u.name}</h3><div class="muted" style="font-size:13px">${u.cs.length} 個概念・${N} 題選擇題</div>
+        ${best[i]!==undefined?`<div class="score">最高分 ${best[i]} 分</div>`:''}</div>
+        <a class="btn primary" href="?u=${i}">開始 →</a></div>`).join('')}</div>`;
+  main.querySelectorAll('#tabs button').forEach(b => b.onclick = () => listView(b.dataset.g));
+}
+
+function quizView(ui){
+  const u = UNITS[ui];
+  if (!u) return listView();
+  App.data.lastGrade = u.g; App.save();
+  const qs = buildQuiz(ui), ans = new Array(qs.length).fill(null);
+  main.innerHTML = `<div class="card"><div class="muted" style="font-weight:700;font-size:13px">${u.g}・單元測驗</div><h2 style="margin:4px 0">${u.name}</h2>
+    <p class="muted" style="margin:0">共 ${qs.length} 題，每題 5 分。全部作答完再交卷。</p></div>
+    <div id="qs">${qs.map((q,i) => `<div class="card q" id="q${i}"><div class="stem"><span class="num">${i+1}</span>${q.q}</div>
+      <div class="opts">${q.opts.map((o,j)=>`<button class="opt" data-i="${i}" data-j="${j}">${'ABCD'[j]}. ${o}</button>`).join('')}</div><div class="ex"></div></div>`).join('')}</div>
+    <div class="sticky"><button class="btn primary" id="submit">交卷（已答 <span id="cnt">0</span> / ${qs.length}）</button></div>`;
+  let done = false;
+  main.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    if (done) return;
+    const i = +b.dataset.i, j = +b.dataset.j;
+    ans[i] = qs[i].opts[j];
+    main.querySelectorAll(`#q${i} .opt`).forEach(x => x.classList.toggle('pick', x === b));
+    main.querySelector('#cnt').textContent = ans.filter(a => a !== null).length;
+  });
+  main.querySelector('#submit').onclick = () => {
+    if (done) return;
+    const left = ans.filter(a => a === null).length;
+    if (left && !confirm(`還有 ${left} 題沒寫，確定要交卷嗎？`)) return;
+    done = true;
+    let right = 0;
+    qs.forEach((q,i) => {
+      const ok = ans[i] === q.a; if (ok) right++;
+      main.querySelectorAll(`#q${i} .opt`).forEach(x => { const v = q.opts[+x.dataset.j];
+        if (v === q.a) x.classList.add('right'); else if (v === ans[i]) x.classList.add('wrong'); x.classList.remove('pick'); });
+      main.querySelector(`#q${i} .ex`).innerHTML = `<div class="note">${ok?'✅ 答對了！':'❌ 正確答案是 <b>'+q.a+'</b>。'} ${q.e}
+        ${ok?'':` <a href="concepts.html#${ui}-${q.c}">→ 去看「${u.cs[q.c].t}」圖解</a>`}</div>`;
+    });
+    const score = right * (100/qs.length);
+    const before = (App.data.quiz||{})[ui];
+    App.record('quiz', ui, score);
+    const stars = Math.round(right/4);
+    if (stars) App.addStars(stars);
+    const msg = score === 100 ? '滿分！太厲害了 🎉' : score >= 80 ? '很棒！再看看錯的那幾題。' : score >= 60 ? '及格了！錯的題目去看圖解會更清楚。' : '沒關係，先去概念館看圖解，再回來挑戰！';
+    const box = document.createElement('div'); box.className = 'card result';
+    box.innerHTML = `${App.otter(90, score>=80?'wow':'happy')}<div class="big">${score} 分</div><p>答對 ${right} / ${qs.length} 題，拿到 ${stars} 顆 ⭐。${before!==undefined && score>before ? '刷新最高分！' : ''}</p><p>${msg}</p>
+      <div class="row" style="justify-content:center"><a class="btn primary" href="?u=${ui}">再考一次</a><a class="btn" href="concepts.html?g=${encodeURIComponent(u.g)}">去概念館</a><a class="btn" href="quiz.html">選其他單元</a></div>`;
+    main.prepend(box);
+    main.querySelector('.sticky').remove();
+    window.scrollTo({ top:0, behavior:'smooth' });
+  };
+}
+
+const u = App.qs('u');
+if (u !== null) quizView(+u); else listView();
+</script>
+</body>
+</html>

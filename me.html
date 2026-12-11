@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>我的成績｜獺獺老師的數學教室</title>
+<link rel="stylesheet" href="css/common.css">
+<style>
+  .hero{display:flex;gap:18px;align-items:center}
+  .big{font-size:40px;font-weight:900}
+  .meter{height:14px;border-radius:8px;background:var(--soft);border:2px solid var(--line);overflow:hidden}
+  .meter i{display:block;height:100%;background:var(--accent-2)}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  td,th{border-bottom:1px solid color-mix(in srgb,var(--line) 20%,transparent);padding:6px;text-align:left}
+</style>
+</head>
+<body>
+<script src="js/common.js"></script>
+<script src="js/widgets.js"></script>
+<script src="js/content-g1.js"></script><script src="js/content-g2.js"></script><script src="js/content-g3.js"></script>
+<script src="js/content-g4.js"></script><script src="js/content-g5.js"></script><script src="js/content-g6.js"></script>
+<script>App.topbar('我的成績','資料只存在這台電腦的瀏覽器','index.html','回教室');</script>
+<main class="wrap" id="main"></main>
+<script>
+const d = App.data, seen = d.seen || {}, quiz = d.quiz || {}, game = d.game || {};
+const total = UNITS.reduce((s,u)=>s+u.cs.length,0), nSeen = Object.keys(seen).length;
+const GRADES = ['一上','二上','三上','四上','五上','六上'];
+const rank = App.stars >= 200 ? '數學大師 👑' : App.stars >= 100 ? '解題高手 💎' : App.stars >= 50 ? '認真學徒 🥇' : App.stars >= 15 ? '小小探險家 🥈' : '新生報到 🥉';
+document.getElementById('main').innerHTML = `
+  <div class="card hero">${App.otter(100,'wow')}<div><div class="muted">我的稱號</div><div class="big">${rank}</div><div>⭐ ${App.stars} 顆星星</div></div></div>
+  <div class="grid" style="margin-top:18px">
+    <div class="card"><h3 style="margin-top:0">💡 概念看過</h3><div class="big">${nSeen} / ${total}</div><div class="meter"><i style="width:${nSeen/total*100}%"></i></div>
+      <table style="margin-top:10px">${GRADES.map(g=>{ let a=0,b=0; UNITS.forEach((u,ui)=>{ if(u.g===g) u.cs.forEach((c,ci)=>{ b++; if(seen[ui+'-'+ci]) a++; }); }); return `<tr><td>${g}</td><td>${a} / ${b}</td><td><a href="concepts.html?g=${encodeURIComponent(g)}">去看 →</a></td></tr>`; }).join('')}</table></div>
+    <div class="card"><h3 style="margin-top:0">📝 單元測驗最高分</h3>${Object.keys(quiz).length ? `<table>${Object.entries(quiz).map(([ui,s])=>`<tr><td>${UNITS[ui].g}</td><td>${UNITS[ui].name}</td><td><b>${s}</b> 分</td></tr>`).join('')}</table>` : '<p class="muted">還沒考過，<a href="quiz.html">去考一份</a>！</p>'}</div>
+    <div class="card"><h3 style="margin-top:0">🎮 練習場最佳</h3>${Object.keys(game).length ? `<table>${Object.entries(game).map(([k,v])=>`<tr><td>${k}</td><td>答對 <b>${v}</b> 題</td></tr>`).join('')}</table>` : '<p class="muted">還沒玩過，<a href="practice.html">去挑戰</a>！</p>'}
+      ${(d.ab||{}).best ? `<p>幾A幾B 最少 ${-d.ab.best} 次猜中</p>` : ''}</div>
+  </div>
+  <p style="margin-top:20px"><button class="btn" id="reset">清除我的紀錄</button></p>`;
+document.getElementById('reset').onclick = () => { if (confirm('確定清除所有紀錄和星星？')) { localStorage.removeItem('otterMath.v1'); location.reload(); } };
+</script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>獺獺老師的數學教室</title>
+<link rel="stylesheet" href="css/common.css">
+<style>
+  body{overflow-x:hidden}
+  .scene-wrap{max-width:1100px;margin:0 auto;padding:12px 18px 100px;position:relative}
+  .scene{width:100%;height:auto;display:block;border:3px solid var(--line);border-radius:22px;box-shadow:var(--shadow);background:#fdf6e8}
+  .hot{cursor:pointer}
+  .hot .tag{transition:transform .15s}
+  .hot:hover .tag rect{fill:#ffb84d}
+  .hot.active .tag rect{fill:#ffb84d}
+  .bubble{position:absolute;left:64%;top:60%;max-width:280px;background:#fff;color:#23312b;border:2.5px solid #23312b;
+    border-radius:18px;padding:10px 14px;font-weight:700;font-size:15px;box-shadow:0 3px 0 #23312b}
+  .bubble:after{content:"";position:absolute;left:40px;top:-16px;border:8px solid transparent;border-bottom-color:#23312b}
+  .panel{position:fixed;right:18px;top:76px;width:340px;max-width:calc(100vw - 36px);z-index:30;display:none}
+  .panel.show{display:block;animation:fadeIn .3s}
+  .panel h2{margin:0 0 6px}
+  .panel .go{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+  .panel .go .btn{justify-content:space-between}
+  .dock{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;
+    background:var(--paper);border:2.5px solid var(--line);border-radius:22px;padding:8px 10px;box-shadow:var(--shadow);z-index:25;max-width:calc(100vw - 24px)}
+  .dock button{border:0;background:none;cursor:pointer;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:12px;font-weight:700;font-size:14px}
+  .dock button:hover,.dock button.active{background:var(--soft)}
+  .hint{text-align:center;margin-top:10px;font-size:14px}
+  .story h3{margin:8px 0 4px}
+  .story .q{font-weight:700}
+</style>
+</head>
+<body>
+<script src="js/common.js"></script>
+<script>App.topbar('獺獺老師的數學教室','國小數學・看得見的核心概念');</script>
+
+<div class="scene-wrap">
+  <svg class="scene" viewBox="0 0 1000 620" id="scene" role="img" aria-label="教室">
+    <!-- 牆與地板 -->
+    <rect x="0" y="0" width="1000" height="380" fill="#f9ecd2"/>
+    <rect x="0" y="380" width="1000" height="240" fill="#d9a86c"/>
+    <g stroke="#c4904f" stroke-width="2">
+      <line x1="0" y1="430" x2="1000" y2="430"/><line x1="0" y1="490" x2="1000" y2="490"/><line x1="0" y1="560" x2="1000" y2="560"/>
+    </g>
+    <rect x="0" y="372" width="1000" height="10" fill="#a8743f"/>
+    <!-- 窗 -->
+    <g><rect x="840" y="60" width="130" height="170" rx="8" fill="#bfe6ff" stroke="#6b4a2b" stroke-width="6"/>
+      <line x1="905" y1="60" x2="905" y2="230" stroke="#6b4a2b" stroke-width="5"/><line x1="840" y1="145" x2="970" y2="145" stroke="#6b4a2b" stroke-width="5"/>
+      <circle cx="940" cy="95" r="16" fill="#ffe38a"/></g>
+    <!-- 時鐘 -->
+    <g><circle cx="700" cy="70" r="30" fill="#fff" stroke="#3b2a1e" stroke-width="5"/>
+      <line x1="700" y1="70" x2="700" y2="50" stroke="#3b2a1e" stroke-width="4" stroke-linecap="round"/>
+      <line x1="700" y1="70" x2="716" y2="78" stroke="#3b2a1e" stroke-width="4" stroke-linecap="round"/></g>
+
+    <!-- 黑板：圖解概念館 -->
+    <g class="hot" data-zone="concept">
+      <rect x="290" y="110" width="360" height="200" rx="10" fill="#21473c" stroke="#8a6a43" stroke-width="12"/>
+      <text x="470" y="160" fill="#f5f7f2" font-size="30" font-weight="800" text-anchor="middle">看得見的數學</text>
+      <text x="330" y="205" fill="#ffd76b" font-size="22">23 × 4 = ?</text>
+      <text x="330" y="245" fill="#8fd3ff" font-size="22">⅓ + ¼ = ⁷⁄₁₂</text>
+      <text x="520" y="215" fill="#f5f7f2" font-size="22">6 ) 75</text>
+      <text x="520" y="255" fill="#a6f0b8" font-size="22">面積 = 底×高</text>
+      <rect x="560" y="296" width="60" height="10" rx="3" fill="#fff"/>
+      <g class="tag"><rect x="390" y="86" width="160" height="36" rx="18" fill="#fff" stroke="#23312b" stroke-width="2.5"/>
+        <text x="470" y="110" font-size="18" font-weight="800" text-anchor="middle" fill="#23312b">圖解概念館</text></g>
+    </g>
+
+    <!-- 書櫃：單元測驗 -->
+    <g class="hot" data-zone="quiz">
+      <rect x="40" y="150" width="150" height="230" fill="#9b6b45" stroke="#3b2a1e" stroke-width="5"/>
+      <g stroke="#3b2a1e" stroke-width="4"><line x1="40" y1="225" x2="190" y2="225"/><line x1="40" y1="300" x2="190" y2="300"/></g>
+      <g stroke="#3b2a1e" stroke-width="2">
+        <rect x="52" y="168" width="18" height="55" fill="#f08a5d"/><rect x="72" y="175" width="16" height="48" fill="#4aa3df"/><rect x="90" y="165" width="20" height="58" fill="#ffd76b"/><rect x="112" y="172" width="16" height="51" fill="#8e6cc9"/><rect x="140" y="180" width="38" height="43" fill="#a6f0b8"/>
+        <rect x="52" y="245" width="22" height="53" fill="#4aa3df"/><rect x="76" y="250" width="16" height="48" fill="#f08a5d"/><rect x="94" y="242" width="18" height="56" fill="#a6f0b8"/><rect x="130" y="250" width="20" height="48" fill="#ffd76b"/>
+      </g>
+      <g class="tag"><rect x="50" y="118" width="130" height="36" rx="18" fill="#fff" stroke="#23312b" stroke-width="2.5"/>
+        <text x="115" y="142" font-size="18" font-weight="800" text-anchor="middle" fill="#23312b">單元測驗</text></g>
+    </g>
+
+    <!-- 故事海報 -->
+    <g class="hot" data-zone="story">
+      <rect x="210" y="40" width="95" height="120" fill="#fff" stroke="#3b2a1e" stroke-width="3" transform="rotate(-3 257 100)"/>
+      <text x="255" y="80" font-size="14" text-anchor="middle" fill="#23312b" transform="rotate(-3 257 100)">今天的</text>
+      <text x="255" y="100" font-size="14" text-anchor="middle" fill="#23312b" transform="rotate(-3 257 100)">數學故事</text>
+      <text x="255" y="135" font-size="28" text-anchor="middle" transform="rotate(-3 257 100)">📖</text>
+      <g class="tag"><rect x="190" y="12" width="130" height="34" rx="17" fill="#fff" stroke="#23312b" stroke-width="2.5"/>
+        <text x="255" y="35" font-size="17" font-weight="800" text-anchor="middle" fill="#23312b">每日小故事</text></g>
+    </g>
+
+    <!-- 畫架：邏輯推理 -->
+    <g class="hot" data-zone="logic">
+      <line x1="740" y1="380" x2="770" y2="200" stroke="#6b4a2b" stroke-width="7"/><line x1="830" y1="380" x2="800" y2="200" stroke="#6b4a2b" stroke-width="7"/>
+      <rect x="725" y="200" width="120" height="105" fill="#fff" stroke="#3b2a1e" stroke-width="3"/>
+      <circle cx="770" cy="252" r="28" fill="none" stroke="#f08a5d" stroke-width="3"/><circle cx="800" cy="252" r="28" fill="none" stroke="#4aa3df" stroke-width="3"/>
+      <text x="785" y="257" font-size="14" text-anchor="middle" fill="#23312b">?</text>
+      <g class="tag"><rect x="725" y="160" width="120" height="34" rx="17" fill="#fff" stroke="#23312b" stroke-width="2.5"/>
+        <text x="785" y="183" font-size="17" font-weight="800" text-anchor="middle" fill="#23312b">邏輯推理</text></g>
+    </g>
+
+    <!-- 地毯 + 螢幕：練習場 -->
+    <g class="hot" data-zone="practice">
+      <ellipse cx="150" cy="540" rx="140" ry="55" fill="#7cc4b0" stroke="#3b2a1e" stroke-width="3"/>
+      <rect x="85" y="410" width="130" height="80" rx="8" fill="#23312b" stroke="#3b2a1e" stroke-width="3"/>
+      <text x="150" y="445" font-size="22" text-anchor="middle" fill="#ffd76b" font-weight="800">8 × 7 = ?</text>
+      <rect x="100" y="458" width="28" height="18" rx="4" fill="#4aa3df"/><rect x="136" y="458" width="28" height="18" rx="4" fill="#f08a5d"/><rect x="172" y="458" width="28" height="18" rx="4" fill="#a6f0b8"/>
+      <g class="tag"><rect x="85" y="372" width="130" height="34" rx="17" fill="#fff" stroke="#23312b" stroke-width="2.5"/>
+        <text x="150" y="395" font-size="17" font-weight="800" text-anchor="middle" fill="#23312b">數學練習場</text></g>
+    </g>
+
+    <!-- 書桌：我的成績 -->
+    <g class="hot" data-zone="me" transform="translate(-200 70)">
+      <rect x="560" y="430" width="150" height="20" fill="#c98b4f" stroke="#3b2a1e" stroke-width="3"/>
+      <rect x="572" y="450" width="10" height="70" fill="#8a5a33"/><rect x="688" y="450" width="10" height="70" fill="#8a5a33"/>
+      <rect x="600" y="412" width="60" height="20" fill="#fff" stroke="#3b2a1e" stroke-width="2"/>
+      <text x="630" y="428" font-size="14" text-anchor="middle" fill="#e2574c" font-weight="800">100</text>
+      <g class="tag"><rect x="575" y="372" width="120" height="34" rx="17" fill="#fff" stroke="#23312b" stroke-width="2.5"/>
+        <text x="635" y="395" font-size="17" font-weight="800" text-anchor="middle" fill="#23312b">我的成績</text></g>
+    </g>
+
+    <!-- 課桌椅（裝飾） -->
+    <g stroke="#3b2a1e" stroke-width="3">
+      <rect x="780" y="470" width="120" height="16" fill="#c98b4f"/><rect x="790" y="486" width="8" height="50" fill="#8a5a33"/><rect x="882" y="486" width="8" height="50" fill="#8a5a33"/>
+    </g>
+
+    <!-- 獺獺老師 -->
+    <g id="teacher" transform="translate(600 245)">
+      <ellipse cx="60" cy="170" rx="50" ry="10" fill="rgba(0,0,0,.15)"/>
+      <rect x="25" y="95" width="70" height="75" rx="30" fill="#b98457" stroke="#3b2a1e" stroke-width="3.5"/>
+      <ellipse cx="60" cy="135" rx="24" ry="28" fill="#f3dcc0"/>
+      <line x1="95" y1="120" x2="140" y2="70" stroke="#6b4a2b" stroke-width="5" stroke-linecap="round"/>
+      <foreignObject x="0" y="0" width="120" height="120"><div xmlns="http://www.w3.org/1999/xhtml" id="teacherHead"></div></foreignObject>
+    </g>
+  </svg>
+  <div class="bubble" id="bubble">嗨！我是獺獺老師。點教室裡的任何一個地方，看看那裡可以學什麼！</div>
+  <p class="hint muted">點教室裡的標籤或下面的按鈕看介紹，按「進去」開始學。</p>
+</div>
+
+<aside class="panel card" id="panel"></aside>
+
+<nav class="dock" id="dock"></nav>
+
+<script>
+document.getElementById('teacherHead').innerHTML = App.otter(120);
+
+const ZONES = {
+  concept:{icon:'💡', name:'圖解概念館', say:'先在黑板看懂概念！改數字、按下一步，算式就會一步步長出來。',
+    text:'一上到六上每個單元的核心概念，都有圖解和小動畫。可以自己改數字、換題目，按「下一步」看每一步是怎麼來的，還可以打開語音聽老師講。',
+    chips:['一上～六上','動手改數字','語音講解'], links:[['進去圖解概念館','concepts.html']]},
+  quiz:{icon:'📝', name:'單元測驗', say:'書櫃裡每一本都是一個單元的測驗，學完就來試試看！',
+    text:'每個單元一份 20 題選擇題，題目每次都會重新出。交卷馬上看分數，每一題都有解析，錯的題目可以直接跳去對應的概念圖解。',
+    chips:['每單元 20 題','每題都有解析','錯題連到圖解'], links:[['進去單元測驗','quiz.html']]},
+  practice:{icon:'🎮', name:'數學練習場', say:'練完題目，來玩一場快問快答！看你能拿到什麼等級。',
+    text:'限時快問快答，把基本功練到又快又準。答錯會告訴你為什麼。每場結束依分數給等級：銅、銀、金、鑽石、大師。',
+    chips:['限時 60 秒','答錯有說明','五種等級'], links:[['進去練習場','practice.html']]},
+  logic:{icon:'🧩', name:'邏輯推理', say:'比較問題就畫兩個圈，一起來推理！',
+    text:'「大小圈」一步一步畫給你看比較問題；還有「誰高誰矮」排順序、「誰說的是真話」、「猜數字幾 A 幾 B」三個推理小遊戲。',
+    chips:['大小圈','排順序','真話假話','幾 A 幾 B'], links:[['進去邏輯推理','logic.html']]},
+  me:{icon:'🏅', name:'我的成績', say:'看看自己學了多少、拿了幾顆星星！',
+    text:'記錄你看過的概念、每個單元的最高分、練習場最佳成績。資料只存在這台電腦的瀏覽器裡。',
+    chips:['學習進度','最高分','星星'], links:[['看我的成績','me.html']]},
+  story:{icon:'📖', name:'每日小故事', say:'每天一個數學小故事，讀完還有一題小問題！', story:true}
+};
+
+const STORIES = [
+  {t:'披薩怎麼分才公平', s:'小安和三個朋友要分一個披薩。媽媽切成 8 片，每個人可以拿幾片？小安說：「8 片分給 4 個人，每人 2 片。」後來又來了 4 個朋友，披薩還是 8 片。', q:'現在 8 個人分 8 片，每人拿到整個披薩的幾分之幾？', a:'每人 1 片，也就是 1/8 個披薩。人變多，每一份就變小。'},
+  {t:'跳格子的規律', s:'小晴在走廊跳格子：第 1 次跳到第 3 格，第 2 次跳到第 6 格，第 3 次跳到第 9 格。她發現每次都多跳 3 格。', q:'第 7 次會跳到第幾格？', a:'每次多 3 格，第 7 次就是 3 × 7 = 21 格。'},
+  {t:'影子有多長', s:'中午時，1 公尺高的竿子影子長 50 公分。學校旗竿的影子同時是 4 公尺。影子和高度一起放大縮小。', q:'旗竿大約幾公尺高？', a:'影子是竿子高度的一半，所以旗竿高度是影子的 2 倍：8 公尺。'},
+  {t:'存零用錢', s:'阿哲每週存 35 元，他想買一個 280 元的模型。', q:'他要存幾週才夠？', a:'280 ÷ 35 = 8，存 8 週剛好。'},
+  {t:'時鐘的祕密', s:'分針走一圈是 60 分鐘，時針同時只走了一大格。', q:'分針走半圈時，經過了幾分鐘？', a:'一圈 60 分鐘，半圈就是 30 分鐘。'},
+  {t:'雞和兔子', s:'農場籠子裡有雞和兔子，一共 10 個頭、28 隻腳。', q:'兔子有幾隻？', a:'假設全是雞，腳有 20 隻，少了 8 隻。每把一隻雞換成兔子多 2 隻腳，所以兔子 8 ÷ 2 = 4 隻。'},
+  {t:'哪一杯比較甜', s:'甲杯：2 匙糖加 10 杯水；乙杯：3 匙糖加 12 杯水。', q:'哪一杯比較甜？', a:'甲：每杯水 0.2 匙糖；乙：每杯水 0.25 匙糖。乙比較甜。'}
+];
+
+const panel = document.getElementById('panel');
+const bubble = document.getElementById('bubble');
+function openZone(id){
+  const z = ZONES[id];
+  document.querySelectorAll('.hot').forEach(h => h.classList.toggle('active', h.dataset.zone === id));
+  document.querySelectorAll('#dock button').forEach(b => b.classList.toggle('active', b.dataset.zone === id));
+  bubble.textContent = z.say;
+  if (z.story){
+    const day = Math.floor(Date.now()/86400000);
+    const st = STORIES[day % STORIES.length];
+    panel.innerHTML = `<h2>${z.icon} ${z.name}</h2><div class="story"><h3>${st.t}</h3><p>${st.s}</p>
+      <p class="q">想一想：${st.q}</p>
+      <details><summary class="btn small">看答案</summary><p class="note" style="margin-top:8px">${st.a}</p></details></div>
+      <div class="go"><button class="btn" onclick="closePanel()">回到教室 ✕</button></div>`;
+  } else {
+    panel.innerHTML = `<h2>${z.icon} ${z.name}</h2><p>${z.text}</p>
+      <div class="row">${z.chips.map(c=>`<span class="chip">${c}</span>`).join('')}</div>
+      <div class="go">${z.links.map(([t,h])=>`<a class="btn primary" href="${h}">${t} <span>→</span></a>`).join('')}
+      <button class="btn" onclick="closePanel()">回到教室 ✕</button></div>`;
+  }
+  panel.classList.add('show');
+}
+function closePanel(){ panel.classList.remove('show'); document.querySelectorAll('.active').forEach(e=>e.classList.remove('active')); }
+document.querySelectorAll('.hot').forEach(h => h.addEventListener('click', () => openZone(h.dataset.zone)));
+document.getElementById('dock').innerHTML = Object.entries(ZONES).map(([k,z]) => `<button data-zone="${k}">${z.icon} ${z.name}</button>`).join('');
+document.querySelectorAll('#dock button').forEach(b => b.onclick = () => openZone(b.dataset.zone));
+</script>
+</body>
+</html>
