@@ -373,7 +373,43 @@ const V = (() => {
     return svg(440, 240, s);
   }
 
-  return { svg, T, L, objs, tenframe, blocks, placeTable, numline, array, colArith, longDiv, fracBar, fracPie, clock, ruler, scale, angle, poly, grid, chart, bars, table, coins, venn, Y, B, R, G, W, P };
+
+  // 坐標平面（國中用）：函數圖形、線段、多邊形、圓、可拖曳的點
+  // o: {min,max,ymin,ymax,u,axes,grid,lab,snap,fns:[{f,c,w,dash,from,to}],segs:[[x1,y1,x2,y2,c,w,dash]],polys:[{pts,c,fill}],circles:[{x,y,r,c,fill}],texts:[[x,y,t,c,fs]],pts:[{x,y,c,t,drag,r,tx,ty}],rays}
+  function plane(o={}){
+    const mn = o.min ?? -6, mx = o.max ?? 6, ymn = o.ymin ?? mn, ymx = o.ymax ?? mx;
+    const u = o.u || Math.min(40, 440/(mx-mn), 400/(ymx-ymn)), pad = 26;
+    const w = (mx-mn)*u + pad*2, h = (ymx-ymn)*u + pad*2;
+    const X = x => +(pad + (x-mn)*u).toFixed(1), Yp = y => +(pad + (ymx-y)*u).toFixed(1);
+    let s = '';
+    if (o.grid !== false){ const st = (mx-mn) > 30 ? 5 : 1;
+      for (let x=Math.ceil(mn/st)*st; x<=mx; x+=st) s += L(X(x),Yp(ymn),X(x),Yp(ymx),'rgba(255,255,255,.12)',1);
+      for (let y=Math.ceil(ymn/st)*st; y<=ymx; y+=st) s += L(X(mn),Yp(y),X(mx),Yp(y),'rgba(255,255,255,.12)',1); }
+    if (o.axes !== false){
+      if (ymn<=0 && ymx>=0) s += L(X(mn)-8,Yp(0),X(mx)+10,Yp(0),W,2.5) + `<path d="M${X(mx)+14} ${Yp(0)} l-10 -5 v10z" fill="${W}"/>` + T(X(mx)+8,Yp(0)+22,'x',{fs:16,c:W});
+      if (mn<=0 && mx>=0) s += L(X(0),Yp(ymn)+8,X(0),Yp(ymx)-10,W,2.5) + `<path d="M${X(0)} ${Yp(ymx)-14} l-5 10 h10z" fill="${W}"/>` + T(X(0)+14,Yp(ymx)-2,'y',{fs:16,c:W});
+      const lab = o.lab || ((mx-mn) > 16 ? 5 : 2);
+      for (let x=Math.ceil(mn/lab)*lab; x<=mx; x+=lab) if (x) s += T(X(x),Yp(Math.max(ymn,Math.min(ymx,0)))+18,String(x).replace('-','−'),{fs:13,fw:400});
+      for (let y=Math.ceil(ymn/lab)*lab; y<=ymx; y+=lab) if (y) s += T(X(Math.max(mn,Math.min(mx,0)))-12,Yp(y)+5,String(y).replace('-','−'),{fs:13,fw:400,a:'end'});
+      if (mn<=0 && mx>=0 && ymn<=0 && ymx>=0) s += T(X(0)-10,Yp(0)+18,'O',{fs:13,fw:400});
+    }
+    (o.polys||[]).forEach(p => s += `<polygon points="${p.pts.map(([x,y])=>X(x)+','+Yp(y)).join(' ')}" fill="${p.fill||'none'}" fill-opacity="${p.op??.25}" stroke="${p.c||Y}" stroke-width="${p.w||3}" stroke-linejoin="round" ${p.dash?`stroke-dasharray="${p.dash}"`:''}/>`);
+    (o.circles||[]).forEach(c => s += `<circle cx="${X(c.x)}" cy="${Yp(c.y)}" r="${c.r*u}" fill="${c.fill||'none'}" fill-opacity="${c.op??.2}" stroke="${c.c||B}" stroke-width="${c.w||3}" ${c.dash?`stroke-dasharray="${c.dash}"`:''}/>`);
+    (o.fns||[]).forEach(fn => { let d = '', pen = false; const a = fn.from ?? mn, b = fn.to ?? mx, N = 240;
+      for (let i=0;i<=N;i++){ const x = a + (b-a)*i/N, y = fn.f(x); if (!Number.isFinite(y) || y < ymn-1 || y > ymx+1){ pen = false; continue; }
+        d += (pen ? 'L' : 'M') + X(x) + ' ' + Yp(Math.max(ymn-1,Math.min(ymx+1,y))) + ' '; pen = true; }
+      s += `<path d="${d}" fill="none" stroke="${fn.c||B}" stroke-width="${fn.w||4}" stroke-linecap="round" ${fn.dash?`stroke-dasharray="${fn.dash}"`:''} clip-path="url(#pc)"/>`; });
+    (o.segs||[]).forEach(([x1,y1,x2,y2,c,ww,dash]) => s += L(X(x1),Yp(y1),X(x2),Yp(y2),c||W,ww||3,dash||''));
+    (o.texts||[]).forEach(([x,y,t,c,fs]) => s += T(X(x),Yp(y),t,{fs:fs||16,c:c||W}));
+    (o.pts||[]).forEach(p => { const cx = X(p.x), cy = Yp(p.y ?? 0), c = p.c || R;
+      s += p.drag ? `<g data-drag="${p.drag}" style="cursor:grab;touch-action:none"><circle cx="${cx}" cy="${cy}" r="17" fill="${c}" opacity=".28"/><circle cx="${cx}" cy="${cy}" r="${p.r||8}" fill="${c}" stroke="#fff" stroke-width="2"/></g>`
+                  : `<circle cx="${cx}" cy="${cy}" r="${p.r||6}" fill="${p.hollow?'#1d3d32':c}" stroke="${c}" stroke-width="3"/>`;
+      if (p.t) s += T(cx+(p.tx??12),cy+(p.ty??-12),p.t,{fs:15,c,a:p.tx<0?'end':'start'}); });
+    const clip = `<defs><clipPath id="pc"><rect x="${X(mn)}" y="${Yp(ymx)}" width="${(mx-mn)*u}" height="${(ymx-ymn)*u}"/></clipPath></defs>`;
+    return svg(Math.round(w), Math.round(h), clip + s, `data-plane="${mn},${mx},${ymn},${ymx},${u},${pad},${o.snap??1}"`);
+  }
+
+  return { svg, T, L, plane, objs, tenframe, blocks, placeTable, numline, array, colArith, longDiv, fracBar, fracPie, clock, ruler, scale, angle, poly, grid, chart, bars, table, coins, venn, Y, B, R, G, W, P };
 })();
 
 // 小工具：組文字
@@ -381,4 +417,4 @@ const F = (n,d) => `<span class="frac" data-say="${d} 分之 ${n}" style="displa
 const Y_ = t => `<span class="chalk-y">${t}</span>`, B_ = t => `<span class="chalk-b">${t}</span>`, R_ = t => `<span class="chalk-r">${t}</span>`, G_ = t => `<span class="chalk-g">${t}</span>`;
 
 // 把 HTML 變成可以念的文字（分數念成「幾分之幾」）
-const plainSay = h => String(h).replace(/<span class="frac" data-say="([^"]*)"[^>]*><span>[^<]*<\/span><span[^>]*>[^<]*<\/span><\/span>/g,'$1').replace(/<[^>]+>/g,'');
+const plainSay = h => String(h).replace(/<span class="frac" data-say="([^"]*)"[^>]*><span>[^<]*<\/span><span[^>]*>[^<]*<\/span><\/span>/g,'$1').replace(/<sup>2<\/sup>/g,' 平方').replace(/<sup>3<\/sup>/g,' 立方').replace(/<[^>]+>/g,'').replace(/√/g,'根號').replace(/−(?=[\dx-z(√a-c])/g,'負').replace(/−/g,'減');

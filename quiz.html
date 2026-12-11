@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>單元測驗｜獺獺老師的數學教室</title>
-<link rel="stylesheet" href="css/common.css?v=2">
+<link rel="stylesheet" href="css/common.css?v=4">
 <style>
   .book{display:flex;justify-content:space-between;align-items:center;gap:10px}
   .book h3{margin:0;font-size:17px}
@@ -26,34 +26,40 @@
 </style>
 </head>
 <body>
-<script src="js/common.js?v=2"></script>
-<script src="js/widgets.js?v=2"></script>
-<script src="js/content-g1.js?v=2"></script>
-<script src="js/content-g2.js?v=2"></script>
-<script src="js/content-g3.js?v=2"></script>
-<script src="js/content-g4.js?v=2"></script>
-<script src="js/content-g5.js?v=2"></script>
-<script src="js/content-g6.js?v=2"></script>
+<script src="js/common.js?v=4"></script>
+<script src="js/widgets.js?v=4"></script>
+<script src="js/content-g1.js?v=4"></script>
+<script src="js/content-g2.js?v=4"></script>
+<script src="js/content-g3.js?v=4"></script>
+<script src="js/content-g4.js?v=4"></script>
+<script src="js/content-g5.js?v=4"></script>
+<script src="js/content-g6.js?v=4"></script>
+<script src="js/content-j7.js?v=4"></script><script src="js/content-j8.js?v=4"></script><script src="js/content-j9.js?v=4"></script>
 <script>App.topbar('單元測驗','每單元 20 題，交卷馬上看解析','index.html','回教室');</script>
 <main class="wrap" id="main"></main>
 <script>
-const GRADES = ['一上','二上','三上','四上','五上','六上'];
-const N = 20;
+const GRADES = ['一上','二上','三上','四上','五上','六上','七上','七下','八上','八下','九上','九下'];
+const QN = 20;
 const main = document.getElementById('main');
 
 function buildQuiz(ui){
   const gens = UNITS[ui].qz, out = [], seen = new Set();
   let tries = 0;
-  while (out.length < N && tries < 400){
+  while (out.length < QN && tries < 400){
     tries++;
     const g = gens[out.length % gens.length];
     let q; try { q = g(); } catch(e){ console.error(e); continue; }
     if (seen.has(q.q) && tries < 300) continue;
     seen.add(q.q);
     const w = q.w.slice();
-    const num = Number(q.a);
+    // 選項不夠時：把答案裡的第一個數字加減一點，做出像樣的錯誤選項
+    const m = q.a.match(/[−-]?\d+(\.\d+)?/), uni = q.a.includes('−') || !q.a.includes('-');
     let k = 1;
-    while (w.length < 3){ const c = Number.isFinite(num) ? String(num + (k%2 ? k : -k)) : ['以上皆非','無法判斷','都對'][w.length]; if (c !== q.a && !w.includes(c)) w.push(c); k++; }
+    while (w.length < 3 && k < 40){ let c;
+      if (m){ const v = Number(m[0].replace('−','-')), st = m[1] ? 0.1 : 1, nv = +(v + (k%2 ? 1 : -1)*Math.ceil(k/2)*st).toFixed(2);
+        c = q.a.replace(m[0], nv < 0 ? (uni ? '−' : '-') + (-nv) : String(nv)); }
+      else c = ['以上皆非','無法判斷','都對'][w.length];
+      if (c !== q.a && !w.includes(c)) w.push(c); k++; }
     q.opts = App.shuffle([q.a, ...w.slice(0,3)]);
     out.push(q);
   }
@@ -64,13 +70,13 @@ function listView(grade){
   grade = grade || App.data.lastGrade || '三上';
   const best = App.data.quiz || {};
   main.innerHTML = App.heroBand('單元測驗','書櫃裡每一本都是一個單元。挑一本考考看，交卷馬上看解析！') + `
-    <div class="tabs" id="tabs">${GRADES.map(g=>`<button class="${g===grade?'sel':''}" data-g="${g}">${g}</button>`).join('')}</div>
+    <div class="row" style="gap:12px;margin-bottom:10px">${[['國小',GRADES.slice(0,6)],['國中',GRADES.slice(6)]].map(([n,gs])=>`<div class="tabs" style="margin:0"><b style="padding:0 6px 0 10px;font-family:var(--font-round)">${n}</b>${gs.map(g=>`<button class="${g===grade?'sel':''}" data-g="${g}">${g}</button>`).join('')}</div>`).join('')}</div>
     <p class="muted" style="font-size:14px">挑一本來考！每次題目都不一樣，交卷後每一題都有解析，答錯的可以直接去看圖解。</p>
     <div class="grid">${UNITS.map((u,i)=>[u,i]).filter(([u])=>u.g===grade).map(([u,i]) => `
-      <div class="card book lift"><div><h3>${['📕','📘','📗','📙'][i%4]} ${u.name}</h3><div class="muted" style="font-size:13px">${u.cs.length} 個概念・${N} 題選擇題</div>
+      <div class="card book lift"><div><h3>${['📕','📘','📗','📙'][i%4]} ${u.name}</h3><div class="muted" style="font-size:13px">${u.cs.length} 個概念・${QN} 題選擇題</div>
         ${best[i]!==undefined?`<div class="score">最高分 ${best[i]} 分</div>`:''}</div>
         <a class="btn primary" href="?u=${i}">開始 →</a></div>`).join('')}</div>`;
-  main.querySelectorAll('#tabs button').forEach(b => b.onclick = () => listView(b.dataset.g));
+  main.querySelectorAll('.tabs button').forEach(b => b.onclick = () => listView(b.dataset.g));
 }
 
 function quizView(ui){

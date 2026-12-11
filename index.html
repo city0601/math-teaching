@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>獺獺老師的數學教室</title>
-<link rel="stylesheet" href="css/common.css?v=2">
+<link rel="stylesheet" href="css/common.css?v=4">
 <style>
   body{overflow:hidden;height:100vh}
   #stage{position:fixed;inset:0;top:0;z-index:0;background:linear-gradient(#ffe9c7,#fbf3e4)}
@@ -48,7 +48,7 @@
 </script>
 </head>
 <body>
-<script src="js/common.js?v=2"></script>
+<script src="js/common.js?v=4"></script>
 <script>
   App.topbar('', '');
   const tb = document.querySelector('.topbar'); tb.querySelector('h1').remove(); tb.querySelector('.sub').remove();
@@ -67,14 +67,14 @@
 document.getElementById('ldo').innerHTML = App.otter(90);
 const ZONES = {
   concept:{icon:'💡', name:'圖解概念館', say:'先在黑板看懂概念！改數字、按下一步，算式就會一步步長出來。',
-    text:'一上到六上每個單元的核心概念，都有圖解和小動畫。可以自己改數字、換題目，按「下一步」看每一步是怎麼來的，還可以打開語音聽老師講。',
-    chips:['一上～六上','152 個概念','動手改數字','語音講解'], links:[['進去圖解概念館','concepts.html']]},
+    text:'國小一上到國中九下每個單元的核心概念，都有圖解和小動畫。可以自己改數字、換題目，按「下一步」看每一步是怎麼來的，還可以打開語音聽老師講。',
+    chips:['國小＋國中','261 個概念','拖曳圖形','語音講解'], links:[['進去圖解概念館','concepts.html']]},
   quiz:{icon:'📚', name:'單元測驗', say:'書櫃裡每一本都是一個單元的測驗，學完就來試試看！',
     text:'每個單元一份 20 題選擇題，題目每次都會重新出。交卷馬上看分數，每一題都有解析，錯的題目可以直接跳去對應的概念圖解。',
     chips:['每單元 20 題','每題都有解析','錯題連到圖解'], links:[['進去單元測驗','quiz.html']]},
   practice:{icon:'🎮', name:'數學練習場', say:'練完題目，來玩一場快問快答！看你能拿到什麼等級。',
     text:'限時 60 秒快問快答，把基本功練到又快又準。答錯會告訴你為什麼。每場結束依答對題數給等級：銅、銀、金、鑽石、大師。',
-    chips:['限時 60 秒','12 種遊戲','五種等級'], links:[['進去練習場','practice.html']]},
+    chips:['限時 60 秒','20 種遊戲','五種等級'], links:[['進去練習場','practice.html']]},
   logic:{icon:'🧩', name:'邏輯推理', say:'比較問題就畫兩個圈，一起來推理！',
     text:'「大小圈」一步一步畫給你看比較問題；還有「誰高誰矮」排順序、「誰說的是真話」、「猜數字幾 A 幾 B」三個推理小遊戲。',
     chips:['大小圈','排順序','真話假話','幾 A 幾 B'], links:[['進去邏輯推理','logic.html']]},

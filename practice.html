@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>數學練習場｜獺獺老師的數學教室</title>
-<link rel="stylesheet" href="css/common.css?v=2">
+<link rel="stylesheet" href="css/common.css?v=4">
 <style>
   .game{display:flex;flex-direction:column;gap:8px}
   .game h3{margin:0}
@@ -25,7 +25,7 @@
 </style>
 </head>
 <body>
-<script src="js/common.js?v=2"></script>
+<script src="js/common.js?v=4"></script>
 <script>App.topbar('數學練習場','限時 60 秒快問快答','index.html','回教室');</script>
 <main class="wrap" id="main"></main>
 <script>
@@ -52,7 +52,21 @@ const GAMES = [
   { id:'circle', g:'六上', name:'圓周長', icon:'⭕', make(){ const d = r(2,20); const f = x => String(+x.toFixed(2)); return { q:`直徑 ${d} 的圓周長`, a:f(d*3.14), w:[f(d*3.14*2), f(d*3), f(d*d*3.14)], e:`直徑 × 3.14 = ${f(d*3.14)}` }; } },
   { id:'ratio', g:'六上', name:'基準量乘或除', icon:'⚖️', make(){ const [n,d] = pk([[1,2],[3,4],[2,3],[2,5],[3,2]]), b = d*r(2,12); return Math.random()<.5
       ? { q:`${b} 的 ${n}/${d} 是？`, a:b*n/d, w:[b*d/n|0, b+n, b*n].filter(x=>x!==b*n/d), e:`基準量知道 → 乘：${b} × ${n}/${d}` }
-      : { q:`□ 的 ${n}/${d} 是 ${b*n/d}，□ = ?`, a:b, w:[b*n/d*n/d|0 || b+1, b*n/d+n, b+d].filter(x=>x!==b), e:`基準量不知道 → 除：${b*n/d} ÷ ${n}/${d}` }; } }
+      : { q:`□ 的 ${n}/${d} 是 ${b*n/d}，□ = ?`, a:b, w:[b*n/d*n/d|0 || b+1, b*n/d+n, b+d].filter(x=>x!==b), e:`基準量不知道 → 除：${b*n/d} ÷ ${n}/${d}` }; } },  { id:'signed', g:'七上', name:'正負數加減乘', icon:'±', make(){ const M = n => n<0 ? '−'+(-n) : String(n), P_ = n => n<0 ? `(${M(n)})` : M(n); const a = r(-12,12), b = r(-12,12) || 3, op = pk(['+','−','×']);
+      const v = op==='+' ? a+b : op==='−' ? a-b : a*b, w = op==='×' ? [-v, a+b, a-b] : [op==='+' ? a-b : a+b, -v, v+(v>0?-2:2)]; return { q:`${M(a)} ${op} ${P_(b)}`, a:M(v), w:[...new Set(w.filter(x=>x!==v))].map(M).slice(0,3), e: op==='×' ? '同號得正、異號得負' : op==='−' ? `減 ${P_(b)} 等於加 ${P_(-b)}` : '加負數往左走' }; } },
+  { id:'linear', g:'七上', name:'解一元一次方程式', icon:'⚖️', make(){ const x = r(-9,9), a = pk([2,3,4,5,-2,-3]), b = r(-15,15); const M = n => n<0 ? '−'+(-n) : String(n);
+      return { q:`${a<0?'−':''}${Math.abs(a)}x ${b<0?'−':'+'} ${Math.abs(b)} = ${M(a*x+b)}`, a:M(x), w:[-x, x+1, x-1, a*x].filter(v=>v!==x).slice(0,3).map(M), e:`移項：${a}x = ${a*x}，x = ${M(x)}` }; } },
+  { id:'quad', g:'七下', name:'坐標在第幾象限', icon:'📍', make(){ let x = r(-9,9) || 2, y = r(-9,9) || -3; const q = x>0 ? (y>0?'一':'四') : (y>0?'二':'三'); const M = n => n<0 ? '−'+(-n) : String(n);
+      return { q:`(${M(x)}, ${M(y)}) 在？`, a:`第${q}象限`, w:['一','二','三','四'].filter(k=>k!==q).map(k=>`第${k}象限`), e:`x ${x>0?'正':'負'}、y ${y>0?'正':'負'} → 第${q}象限` }; } },
+  { id:'sqrt', g:'八上', name:'根式化簡', icon:'√', make(){ const a = r(2,6), b = pk([2,3,5,6,7]); const n = a*a*b; return { q:`√${n} = ?`, a:`${a}√${b}`, w:[`${b}√${a}`, `${a+1}√${b}`, `${a}√${b+1}`], e:`${n} = ${a*a} × ${b}，把 √${a*a} = ${a} 提出來` }; } },
+  { id:'factor', g:'八上', name:'十字交乘', icon:'✖️', make(){ const m = r(-7,7) || 1, n = r(-7,7) || -2; const L = k => k===0 ? 'x' : `(x ${k<0?'+':'−'} ${Math.abs(k)})`, b = -(m+n), c = m*n;
+      const q = `x² ${b<0?'−':'+'} ${Math.abs(b)}x ${c<0?'−':'+'} ${Math.abs(c)}`.replace(/ [+−] 0x/,'').replace(/ [+−] 0$/,'');
+      const ans = L(m)+L(n), w = [L(-m)+L(-n), L(m)+L(-n), L(-m)+L(n)].filter(x => x!==ans && x!==L(n)+L(m)); return { q, a:ans, w:w.length ? w : [L(m+1)+L(n), L(m)+L(n+1), L(m-1)+L(n)], e:`找兩數相乘 ${c}、相加 ${b}` }; } },
+  { id:'arith', g:'八下', name:'等差數列第 n 項', icon:'🔢', make(){ const a = r(-5,10), d = r(-4,6) || 3, n = r(8,25); return { q:`首項 ${a}、公差 ${d}，第 ${n} 項？`, a:a+(n-1)*d, w:[a+n*d, a+(n-2)*d, a*n].filter(x=>x!==a+(n-1)*d).slice(0,3), e:`${a} + (${n} − 1) × ${d}` }; } },
+  { id:'inscribed', g:'九上', name:'圓心角與圓周角', icon:'⭕', make(){ const c = 2*r(15,85); return Math.random()<.5 ? { q:`圓心角 ${c}°，同弧圓周角？`, a:c/2, w:[c, 180-c/2, 2*c].filter(x=>x!==c/2), e:'圓周角是圓心角的一半' }
+      : { q:`圓內接四邊形一角 ${c/2+20}°，對角？`, a:160-c/2, w:[c/2+20, 180, 200-c/2].filter(x=>x!==160-c/2), e:'對角互補（和 180°）' }; } },
+  { id:'vertex', g:'九下', name:'拋物線頂點', icon:'⛰️', make(){ const h = r(-6,6), k = r(-6,6), a = pk(['','2','−','−2','3']); const M = n => n<0 ? '−'+(-n) : String(n);
+      const q = `y = ${a}(x ${h>0?'−':'+'} ${Math.abs(h)})² ${k<0?'−':'+'} ${Math.abs(k)}`.replace('(x + 0)','x').replace('(x − 0)','x').replace(' + 0',''); return { q:`${q} 的頂點`, a:`(${M(h)}, ${M(k)})`, w:[`(${M(-h)}, ${M(k)})`, `(${M(h)}, ${M(-k)})`, `(${M(-h)}, ${M(-k)})`].filter(x=>x!==`(${M(h)}, ${M(k)})`), e:'括號裡變號是 h，後面的常數是 k' }; } }
 ];
 const TIERS = [['銅','🥉',0],['銀','🥈',8],['金','🥇',15],['鑽石','💎',22],['大師','👑',30]];
 const tierOf = n => TIERS.filter(t => n >= t[2]).pop();
@@ -77,8 +91,10 @@ function play(id){
   function next(){
     cur = G.make(); lock = false;
     const w = [...new Set(cur.w.map(String))].filter(x => x !== String(cur.a));
-    const num = Number(cur.a); let k = 1;
-    while (w.length < 3 && Number.isFinite(num)){ const c = String(+(num + (k%2 ? Math.ceil(k/2) : -Math.ceil(k/2))).toFixed(2)); if (c !== String(cur.a) && !w.includes(c) && +c >= 0) w.push(c); k++; }
+    // 選項不夠時：把答案裡的第一個數字加減一點（國中題可以是負數）
+    const A = String(cur.a), m = A.match(/[−-]?\d+(\.\d+)?/), neg = /[七八九]/.test(G.g); let k = 1;
+    while (w.length < 3 && m && k < 40){ const v = Number(m[0].replace('−','-')), nv = +(v + (k%2 ? 1 : -1)*Math.ceil(k/2)*(m[1] ? .1 : 1)).toFixed(2);
+      const c = A.replace(m[0], nv < 0 ? '−' + (-nv) : String(nv)); if (c !== A && !w.includes(c) && (nv >= 0 || neg)) w.push(c); k++; }
     const opts = App.shuffle([String(cur.a), ...w.slice(0,3)]);
     $('#stem').textContent = cur.q;
     $('#ch').innerHTML = opts.map(o => `<button>${o}</button>`).join('');

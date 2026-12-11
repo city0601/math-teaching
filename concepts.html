@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>圖解概念館｜獺獺老師的數學教室</title>
-<link rel="stylesheet" href="css/common.css?v=2">
+<link rel="stylesheet" href="css/common.css?v=4">
 <style>
   .unit{padding-top:26px}
   .unit h3{margin:0 0 10px;font-size:20px;display:flex;align-items:center;gap:8px}
@@ -24,6 +24,8 @@
   .ins{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:12px;padding:10px;border:2px dashed color-mix(in srgb,var(--line) 40%,transparent);border-radius:12px}
   .ins label{display:flex;flex-direction:column;font-size:12px;font-weight:700;color:var(--muted)}
   .ins input{width:76px;padding:5px 8px;border:2px solid var(--line);border-radius:8px;font:inherit;font-size:16px;background:var(--paper);color:var(--ink)}
+  .drag-hint{position:absolute;right:16px;top:12px;font-size:13px;background:#ffd76b;color:#3a2a20;border-radius:999px;padding:3px 10px;font-family:var(--font-round);z-index:2}
+  .board{position:relative}
   .lines{font-size:23px;line-height:1.9;text-align:center;margin-top:8px}
   .lines .l{animation:fadeIn .45s ease both}
   .lines .l.old{opacity:.75}
@@ -31,20 +33,21 @@
 </style>
 </head>
 <body>
-<script src="js/common.js?v=2"></script>
-<script src="js/widgets.js?v=2"></script>
-<script src="js/content-g1.js?v=2"></script>
-<script src="js/content-g2.js?v=2"></script>
-<script src="js/content-g3.js?v=2"></script>
-<script src="js/content-g4.js?v=2"></script>
-<script src="js/content-g5.js?v=2"></script>
-<script src="js/content-g6.js?v=2"></script>
+<script src="js/common.js?v=4"></script>
+<script src="js/widgets.js?v=4"></script>
+<script src="js/content-g1.js?v=4"></script>
+<script src="js/content-g2.js?v=4"></script>
+<script src="js/content-g3.js?v=4"></script>
+<script src="js/content-g4.js?v=4"></script>
+<script src="js/content-g5.js?v=4"></script>
+<script src="js/content-g6.js?v=4"></script>
+<script src="js/content-j7.js?v=4"></script><script src="js/content-j8.js?v=4"></script><script src="js/content-j9.js?v=4"></script>
 <script>App.topbar('圖解概念館','改數字、按下一步，看算式怎麼來','index.html','回教室');</script>
 
 <main class="wrap" id="main"></main>
 
 <script>
-const GRADES = ['一上','二上','三上','四上','五上','六上'];
+const GRADES = ['一上','二上','三上','四上','五上','六上'], JH = ['七上','七下','八上','八下','九上','九下'];
 const ALL = [];   // 攤平：每個概念 {g, u, ui, ci, c, id}
 UNITS.forEach((u, ui) => u.cs.forEach((c, ci) => ALL.push({ g:u.g, u, ui, ci, c, id:`${ui}-${ci}` })));
 const main = document.getElementById('main');
@@ -57,8 +60,8 @@ function listView(grade){
   const total = ALL.length;
   const UC = ['#ffb238','#5b8def','#2fa58a','#ff7a59','#c07cf0','#ff9db5'], UI = ['🔢','📏','🧮','🍕','⏰','📐','📊','⚖️','🧩','✏️'];
   main.innerHTML = App.heroBand('圖解概念館','改數字、按「下一步」，看算式一步一步長出來。每看完一個概念拿 1 顆 ⭐！') + `
-    <div class="tabs" id="tabs">${GRADES.map(g=>`<button class="${g===grade?'sel':''}" data-g="${g}">${g}</button>`).join('')}</div>
-    <p class="muted" style="font-size:14px">一上到六上，共 ${UNITS.length} 個單元、${total} 個核心概念，每一個都可以動手玩。你已經看過 ${Object.keys(seen).length} 個。</p>
+    <div class="row" style="gap:12px;margin-bottom:10px">${[['國小',GRADES],['國中',JH]].map(([n,gs])=>`<div class="tabs" style="margin:0"><b style="padding:0 6px 0 10px;font-family:var(--font-round)">${n}</b>${gs.map(g=>`<button class="${g===grade?'sel':''}" data-g="${g}">${g}</button>`).join('')}</div>`).join('')}</div>
+    <p class="muted" style="font-size:14px">國小一上到國中九下，共 ${UNITS.length} 個單元、${total} 個核心概念，每一個都可以動手玩${JH.includes(grade)?'（國中圖上有<b>圓點的可以用滑鼠拖曳</b>）':''}。你已經看過 ${Object.keys(seen).length} 個。</p>
     <div class="grid">${units.map(([u,ui]) => `
       <section class="card unit lift" style="--uc:${UC[ui%6]}"><span class="ribbon" style="background:${UC[ui%6]}">${u.g}</span>
         <h3><span class="ui">${UI[ui%10]}</span>${u.name}</h3>
@@ -66,7 +69,7 @@ function listView(grade){
         ${u.cs.map((c,ci) => `<button class="cbtn" data-id="${ui}-${ci}"><span>${c.t}</span><span>${seen[ui+'-'+ci]?'<span class="seen">✓ 看過</span> ':''}<span class="play">▶</span></span></button>`).join('')}
         <a class="btn small" style="margin-top:6px" href="quiz.html?u=${ui}">📝 這單元的測驗</a>
       </section>`).join('')}</div>`;
-  main.querySelectorAll('#tabs button').forEach(b => b.onclick = () => listView(b.dataset.g));
+  main.querySelectorAll('.tabs button').forEach(b => b.onclick = () => listView(b.dataset.g));
   main.querySelectorAll('.cbtn').forEach(b => b.onclick = () => { location.hash = b.dataset.id; });
   App.stopSpeak();
 }
@@ -101,7 +104,7 @@ function playerView(id){
         <div class="ctl"><a class="btn small" href="#">☰ 概念列表</a><a class="btn small" href="quiz.html?u=${it.ui}">📝 單元測驗</a></div>
       </section>
       <section>
-        <div class="board"><div class="stage" id="stage"></div><div class="lines" id="lines"></div>
+        <div class="board"><div class="drag-hint" id="dh">👆 拖曳圓點試試看</div><div class="stage" id="stage"></div><div class="lines" id="lines"></div>
           <div class="prog"><i id="bar"></i></div></div>
         <div class="talk"><div class="av">${App.otter(58)}</div><div class="bub" id="say"></div></div>
       </section>
@@ -136,21 +139,36 @@ function playerView(id){
     P.steps = raw.map(s => Array.isArray(s) ? { v:s[0], l:s[1], s:s[2] } : s);
     renderProbs(); renderIns(); show();
   }
-  function show(){
+  function show(quiet){
     let v = '', lines = [];
     for (let k=0; k<=P.step; k++){ const s = P.steps[k]; if (s.v) v = s.v; if (s.clear) lines = []; if (s.l) lines.push([s.l, k]); }
     const cur = P.steps[P.step];
     const stage = $('#stage');
-    if (stage.dataset.v !== v){ stage.innerHTML = v; stage.dataset.v = v; stage.firstElementChild && stage.firstElementChild.classList.add('fade-in'); }
+    if (stage.dataset.v !== v){ stage.innerHTML = v; stage.dataset.v = v; if (!quiet && stage.firstElementChild) stage.firstElementChild.classList.add('fade-in'); }
+    $('#dh').style.display = stage.querySelector('[data-drag]') ? '' : 'none';
     $('#lines').innerHTML = lines.map(([l,k]) => `<div class="l ${k<P.step?'old':''}">${l}</div>`).join('');
     const say = cur.s ? plainSay(cur.s) : (cur.l ? plainSay(cur.l) : '');
     $('#say').innerHTML = say;
     $('#bar').style.width = ((P.step+1)/P.steps.length*100) + '%';
     $('#prev').disabled = P.step === 0;
     $('#next').textContent = P.step === P.steps.length-1 ? '完成 ✓' : '下一步 →';
+    if (quiet) return;
     App.speak(say); App.sfx('step');
     if (P.step === P.steps.length-1 && !(App.data.seen||{})[id]){ App.record('seen', id, 1); App.addStars(1, (()=>{ const b = $('#next').getBoundingClientRect(); return {x:b.left+b.width/2, y:b.top}; })()); App.confetti(60); App.toast('看完一個概念，拿到 1 顆 ⭐'); }
   }
+  // 拖曳圖上的點：換算成坐標、改題目參數、重算步驟
+  let drag = null;
+  $('#stage').addEventListener('pointerdown', e => { const g = e.target.closest('[data-drag]'); if (!g) return; e.preventDefault(); drag = g.dataset.drag.split(','); App.sfx('click'); });
+  window.onpointermove = e => { if (!drag) return; const sv = $('#stage svg[data-plane]'); if (!sv) return;
+    const [mn,mx,ymn,ymx,u,pad,snap] = sv.dataset.plane.split(',').map(Number), rc = sv.getBoundingClientRect(), vb = sv.viewBox.baseVal;
+    const sn = (v, lo, hi) => +Math.max(Math.ceil(lo/snap)*snap, Math.min(Math.floor(hi/snap)*snap, Math.round(v/snap)*snap)).toFixed(2);
+    const np = Object.assign({}, probs[P.pi]);
+    if (drag[0]) np[drag[0]] = sn(mn + ((e.clientX-rc.left)*vb.width/rc.width - pad)/u, mn, mx);
+    if (drag[1]) np[drag[1]] = sn(ymx - ((e.clientY-rc.top)*vb.height/rc.height - pad)/u, ymn, ymx);
+    if (drag.every(k => !k || np[k] === probs[P.pi][k])) return;
+    if (c.ok && c.ok(np)) return;
+    try { const st = c.run(np).map(s => Array.isArray(s) ? { v:s[0], l:s[1], s:s[2] } : s); probs[P.pi] = np; P.steps = st; P.step = Math.min(P.step, st.length-1); show(true); } catch(err){} };
+  window.onpointerup = () => { if (!drag) return; drag = null; renderIns(); App.speak($('#say').textContent); };
   $('#next').onclick = () => { if (P.step < P.steps.length-1){ P.step++; show(); } else { App.toast('這題看完了！換下一題試試看'); if (P.pi < probs.length-1) load(P.pi+1); } };
   $('#prev').onclick = () => { if (P.step > 0){ P.step--; show(); } };
   $('#reset').onclick = () => { P.step = 0; show(); };
